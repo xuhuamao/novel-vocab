@@ -1,0 +1,293 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Novel Vocab
+// ===============================================================
+//
+// This security rules file assumes a strictly per-user isolated data model
+// rooted under `users/{userId}` (no shared or public collections):
+//
+// 1. Collection: users
+//    Document ID: {userId} (must match authenticated request.auth.uid)
+//    Note: Optional user profile document. Contains PII (email) and MUST
+//    only be readable/writable by the document owner.
+//    Fields:
+//      - email: string (optional, 0..254 chars, empty or valid email format)
+//      - displayName: string (optional, 0..100 chars)
+//      - createdAt: number (optional, epoch ms 0..8640000000000000, immutable once set)
+//      - updatedAt: number (required, epoch ms 0..8640000000000000)
+//
+// 2. Collection: users/{userId}/state
+//    Document ID: session (singleton document)
+//    Note: Per-user review session preferences and sync initialization flag.
+//    Fields:
+//      - lastCardId: string (optional, 0..128 chars) or null
+//      - scope: string (optional, enum: 'due' | 'unmastered' | 'all')
+//      - category: string (optional, 0..64 chars)
+//      - book: string (optional, 0..200 chars)
+//      - accent: string (optional, enum: 'us' | 'uk')
+//      - showSyllables: bool (optional)
+//      - customQueueOrder: list (optional, max 2000 string IDs of 1..128 chars) or null
+//      - entriesInitialized: bool (optional)
+//      - updatedAt: number (required, epoch ms 0..8640000000000000)
+//
+// 3. Collection: users/{userId}/entries
+//    Document ID: {entryId} (1..128 chars, must equal document `id` field)
+//    Note: Individual vocabulary flashcards with SRS scheduling state.
+//    Fields (all 18 required on create and update):
+//      - id: string (required, 1..128 chars, equals entryId, immutable on update)
+//      - expression: string (required, 1..300 chars)
+//      - syllables: string (required, 0..300 chars)
+//      - category: string (required, enum: '单词' | '词组' | '美式口语' | '吐槽/反讽')
+//      - sentence: string (required, 0..1000 chars)
+//      - meaning: string (required, 0..1000 chars)
+//      - nuance: string (required, 0..1000 chars)
+//      - collocations: string (required, 0..600 chars)
+//      - dialogue: string (required, 0..1500 chars)
+//      - book: string (required, 0..200 chars)
+//      - date: string (required, 0..32 chars)
+//      - status: string (required, enum: 'new' | 'learning' | 'mastered')
+//      - intervalDays: number (required, 0..36500)
+//      - reviewCount: int (required, 0..1000000)
+//      - streak: int (required, 0..1000000)
+//      - nextReviewAt: number (required, epoch ms 0..8640000000000000)
+//      - isSample: bool (required)
+//      - updatedAt: number (required, epoch ms 0..8640000000000000)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the userId path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field (if ever present) matches authenticated user on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field (if ever present) cannot be modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Enforce strict schema with no extraneous fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Ensure specified immutable fields are untouched on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and inclusive character length bounds
+    function isValidStringRange(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
+    }
+
+    // Validate standard email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate non-negative JS epoch millisecond number (bounded to max valid JS Date ms)
+    function isValidEpochMs(val) {
+      return val is number &&
+        val >= 0 &&
+        val <= 8640000000000000;
+    }
+
+    // Ensure createdAt (once set on a user profile) cannot be modified or removed
+    function isCreatedAtImmutable() {
+      return !('createdAt' in resource.data) ||
+        (('createdAt' in request.resource.data) &&
+         request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    // Validate nullable customQueueOrder list with size cap and boundary element checks
+    function isValidQueueOrder(val) {
+      return val == null || (
+        val is list &&
+        val.size() <= 2000 &&
+        (
+          val.size() == 0 || (
+            isValidStringRange(val[0], 1, 128) &&
+            isValidStringRange(val[val.size() - 1], 1, 128)
+          )
+        )
+      );
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    // Validate users/{userId} profile document
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['email', 'displayName', 'createdAt', 'updatedAt']) &&
+        hasRequiredFields(['updatedAt']) &&
+        isValidEpochMs(data.updatedAt) &&
+        (!('createdAt' in data) || isValidEpochMs(data.createdAt)) &&
+        (!('email' in data) || (
+          isValidStringRange(data.email, 0, 254) &&
+          (data.email.size() == 0 || isValidEmail(data.email))
+        )) &&
+        (!('displayName' in data) || isValidStringRange(data.displayName, 0, 100));
+    }
+
+    // Validate users/{userId}/state/session document
+    function isValidSession(data) {
+      return hasOnlyAllowedFields([
+          'lastCardId',
+          'scope',
+          'category',
+          'book',
+          'accent',
+          'showSyllables',
+          'customQueueOrder',
+          'entriesInitialized',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields(['updatedAt']) &&
+        isValidEpochMs(data.updatedAt) &&
+        (!('lastCardId' in data) || data.lastCardId == null || isValidStringRange(data.lastCardId, 0, 128)) &&
+        (!('scope' in data) || (data.scope is string && data.scope in ['due', 'unmastered', 'all'])) &&
+        (!('category' in data) || isValidStringRange(data.category, 0, 64)) &&
+        (!('book' in data) || isValidStringRange(data.book, 0, 200)) &&
+        (!('accent' in data) || (data.accent is string && data.accent in ['us', 'uk'])) &&
+        (!('showSyllables' in data) || data.showSyllables is bool) &&
+        (!('customQueueOrder' in data) || isValidQueueOrder(data.customQueueOrder)) &&
+        (!('entriesInitialized' in data) || data.entriesInitialized is bool);
+    }
+
+    // Validate users/{userId}/entries/{entryId} vocabulary flashcard document
+    function isValidEntry(data, entryId) {
+      return hasOnlyAllowedFields([
+          'id',
+          'expression',
+          'syllables',
+          'category',
+          'sentence',
+          'meaning',
+          'nuance',
+          'collocations',
+          'dialogue',
+          'book',
+          'date',
+          'status',
+          'intervalDays',
+          'reviewCount',
+          'streak',
+          'nextReviewAt',
+          'isSample',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'id',
+          'expression',
+          'syllables',
+          'category',
+          'sentence',
+          'meaning',
+          'nuance',
+          'collocations',
+          'dialogue',
+          'book',
+          'date',
+          'status',
+          'intervalDays',
+          'reviewCount',
+          'streak',
+          'nextReviewAt',
+          'isSample',
+          'updatedAt'
+        ]) &&
+        isValidStringRange(data.id, 1, 128) &&
+        data.id == entryId &&
+        isValidStringRange(data.expression, 1, 300) &&
+        isValidStringRange(data.syllables, 0, 300) &&
+        data.category is string &&
+        data.category in ['单词', '词组', '美式口语', '吐槽/反讽'] &&
+        isValidStringRange(data.sentence, 0, 1000) &&
+        isValidStringRange(data.meaning, 0, 1000) &&
+        isValidStringRange(data.nuance, 0, 1000) &&
+        isValidStringRange(data.collocations, 0, 600) &&
+        isValidStringRange(data.dialogue, 0, 1500) &&
+        isValidStringRange(data.book, 0, 200) &&
+        isValidStringRange(data.date, 0, 32) &&
+        data.status is string &&
+        data.status in ['new', 'learning', 'mastered'] &&
+        data.intervalDays is number &&
+        data.intervalDays >= 0 &&
+        data.intervalDays <= 36500 &&
+        data.reviewCount is int &&
+        data.reviewCount >= 0 &&
+        data.reviewCount <= 1000000 &&
+        data.streak is int &&
+        data.streak >= 0 &&
+        data.streak <= 1000000 &&
+        isValidEpochMs(data.nextReviewAt) &&
+        data.isSample is bool &&
+        isValidEpochMs(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Per-user root document (optional profile; contains PII -> strictly owner-only)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged() && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && uidNotModified() && isCreatedAtImmutable() && isValidUser(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      // Singleton session state document
+      match /state/session {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSession(request.resource.data);
+        allow update: if isOwner(userId) && isValidSession(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Per-user vocabulary flashcards
+      match /entries/{entryId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidEntry(request.resource.data, entryId);
+        allow update: if isOwner(userId) &&
+          isValidEntry(request.resource.data, entryId) &&
+          areImmutableFieldsUnchanged(['id']) &&
+          request.resource.data.id == resource.data.id;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Explicit default deny for all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

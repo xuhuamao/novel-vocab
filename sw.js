@@ -1,8 +1,9 @@
-const CACHE_NAME = 'novel-vocab-pwa-v3';
+const CACHE_NAME = 'novel-vocab-pwa-v4';
 const AUDIO_CACHE = 'novel-vocab-audio-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './firebase-sync.js',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',

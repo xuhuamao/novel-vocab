@@ -1,0 +1,21 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "location": "asia-east1"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Novel Vocab",
+        "supportEmail": "huamaohsu@gmail.com",
+        "authorizedRedirectUris": [
+          "https://novel-vocab.firebaseapp.com/__/auth/handler",
+          "https://xuhuamao.github.io/novel-vocab/",
+          "http://localhost"
+        ]
+      }
+    }
+  }
+}
