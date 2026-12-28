@@ -1,4 +1,4 @@
-const CACHE_NAME = 'novel-vocab-pwa-v1';
+const CACHE_NAME = 'novel-vocab-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
