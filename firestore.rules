@@ -33,8 +33,8 @@ rules_version = '2';
 //
 // 3. Collection: users/{userId}/entries
 //    Document ID: {entryId} (1..128 chars, must equal document `id` field)
-//    Note: Individual vocabulary flashcards with SRS scheduling state.
-//    Fields (18 required on create and update; 1 optional):
+//    Note: Individual vocabulary flashcards with SRS/FSRS-5 scheduling state.
+//    Fields (18 required on create and update; 5 optional):
 //      - id: string (required, 1..128 chars, equals entryId, immutable on update)
 //      - expression: string (required, 1..300 chars)
 //      - syllables: string (required, 0..300 chars)
@@ -54,6 +54,10 @@ rules_version = '2';
 //      - nextReviewAt: number (required, epoch ms 0..8640000000000000)
 //      - isSample: bool (required)
 //      - updatedAt: number (required, epoch ms 0..8640000000000000)
+//      - fsrsStability: number (optional, 0..36500, FSRS-5 memory stability S in days)
+//      - fsrsDifficulty: number (optional, 0..10, FSRS-5 memory difficulty D in [0, 10])
+//      - fsrsLapses: int (optional, 0..1000000, FSRS-5 lapse count)
+//      - lastReviewedAt: number (optional, epoch ms 0..8640000000000000, last review timestamp)
 //
 // ===============================================================
 
@@ -205,7 +209,11 @@ service cloud.firestore {
           'streak',
           'nextReviewAt',
           'isSample',
-          'updatedAt'
+          'updatedAt',
+          'fsrsStability',
+          'fsrsDifficulty',
+          'fsrsLapses',
+          'lastReviewedAt'
         ]) &&
         hasRequiredFields([
           'id',
@@ -254,7 +262,23 @@ service cloud.firestore {
         data.streak <= 1000000 &&
         isValidEpochMs(data.nextReviewAt) &&
         data.isSample is bool &&
-        isValidEpochMs(data.updatedAt);
+        isValidEpochMs(data.updatedAt) &&
+        (!('fsrsStability' in data) || (
+          data.fsrsStability is number &&
+          data.fsrsStability >= 0 &&
+          data.fsrsStability <= 36500
+        )) &&
+        (!('fsrsDifficulty' in data) || (
+          data.fsrsDifficulty is number &&
+          data.fsrsDifficulty >= 0 &&
+          data.fsrsDifficulty <= 10
+        )) &&
+        (!('fsrsLapses' in data) || (
+          data.fsrsLapses is int &&
+          data.fsrsLapses >= 0 &&
+          data.fsrsLapses <= 1000000
+        )) &&
+        (!('lastReviewedAt' in data) || isValidEpochMs(data.lastReviewedAt));
     }
 
     // ===============================================================

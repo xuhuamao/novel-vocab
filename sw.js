@@ -1,4 +1,4 @@
-const CACHE_NAME = 'novel-vocab-pwa-v6';
+const CACHE_NAME = 'novel-vocab-pwa-v7';
 const AUDIO_CACHE = 'novel-vocab-audio-v1';
 const CORE_ASSETS = [
   './',

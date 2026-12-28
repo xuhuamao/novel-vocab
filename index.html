@@ -2302,6 +2302,12 @@
       justify-content: center;
       padding: 11px 16px;
     }
+
+    .badge-requeue {
+      background: #FFF3D6;
+      color: #9A5B06;
+      border: 1px solid #F0D28E;
+    }
   </style>
 </head>
 <body class="review-focus auth-locked">
@@ -2527,15 +2533,15 @@
           <div class="rating-bar" role="group" aria-label="掌握程度自评">
             <button class="rate-btn new" data-rate="new" type="button">
               生疏
-              <span class="sub">稍后重练</span>
+              <span class="sub" id="rate-sub-new">2～3 张后再考</span>
             </button>
             <button class="rate-btn learning" data-rate="learning" type="button">
               模糊
-              <span class="sub" id="rate-sub-learning">1 天后复习</span>
+              <span class="sub" id="rate-sub-learning">组末复测 · 1 天</span>
             </button>
             <button class="rate-btn mastered" data-rate="mastered" type="button">
               掌握
-              <span class="sub" id="rate-sub-mastered">3 天后巩固</span>
+              <span class="sub" id="rate-sub-mastered">过关 · 3 天后</span>
             </button>
           </div>
 
@@ -4420,10 +4426,13 @@
           book: savedSession.book || 'all',
           accent: savedSession.accent === 'uk' ? 'uk' : 'us',
           queue: [],
+          batchOriginalIds: [],
           index: 0,
           batchNumber: 1,
-          batchDoneIds: new Set(),
-          batchRatings: {},
+          batchGraduatedIds: new Set(),
+          batchFirstRating: {},
+          batchRequeueIds: new Set(),
+          batchGradDays: {},
           batchCompleted: false,
           batchResting: false,
           excludedBatchIds: new Set(),
@@ -4538,49 +4547,153 @@
         return safeSentence;
       }
 
+      // FSRS-5 Spaced Repetition Scheduler (open-spaced-repetition default 19 weights, desired retention = 0.90)
+      const FSRS_W = [
+        0.40255, 1.18385, 3.173, 15.69105,
+        7.1949, 0.5345, 1.4604, 0.0046,
+        1.54575, 0.1192, 1.01925, 1.9395,
+        0.11, 0.29605, 2.2698, 0.2315,
+        2.9898, 0.51655, 0.6621
+      ];
+      const FSRS_DECAY = -0.5;
+      const FSRS_FACTOR = 19 / 81;
+      const FSRS_REQUEST_RETENTION = 0.90;
+      const FSRS_MAX_INTERVAL = 36500;
+
+      function fsrsClamp(v, lo, hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+      }
+
+      function fsrsInitDifficulty(grade) {
+        return fsrsClamp(FSRS_W[4] - Math.exp(FSRS_W[5] * (grade - 1)) + 1, 1, 10);
+      }
+
+      function fsrsNextDifficulty(d, grade) {
+        const deltaD = -FSRS_W[6] * (grade - 3);
+        const damped = d + deltaD * ((10 - d) / 9);
+        const d0Easy = fsrsInitDifficulty(4);
+        return fsrsClamp(FSRS_W[7] * d0Easy + (1 - FSRS_W[7]) * damped, 1, 10);
+      }
+
+      function fsrsRetrievability(elapsedDays, stability) {
+        if (!stability || stability <= 0) return 0;
+        const t = Math.max(0, elapsedDays);
+        return Math.pow(1 + FSRS_FACTOR * (t / stability), FSRS_DECAY);
+      }
+
+      function fsrsNextInterval(stability) {
+        const raw = (stability / FSRS_FACTOR) * (Math.pow(FSRS_REQUEST_RETENTION, 1 / FSRS_DECAY) - 1);
+        return fsrsClamp(Math.round(raw), 1, FSRS_MAX_INTERVAL);
+      }
+
+      function fsrsCompute(entry, grade, now = Date.now()) {
+        const hasHistory = (Number(entry.fsrsStability) > 0) || (Number(entry.intervalDays) > 0 && (entry.reviewCount || 0) > 0);
+        if (!hasHistory) {
+          const s = fsrsClamp(FSRS_W[grade - 1], 0.1, FSRS_MAX_INTERVAL);
+          const d = fsrsInitDifficulty(grade);
+          const intervalDays = grade === 1 ? 1 : fsrsNextInterval(s);
+          return { stability: Number(s.toFixed(4)), difficulty: Number(d.toFixed(4)), intervalDays, retrievability: 1 };
+        }
+
+        const prevS = Number(entry.fsrsStability) > 0 ? Number(entry.fsrsStability) : Math.max(0.5, Number(entry.intervalDays) || 1);
+        const prevD = Number(entry.fsrsDifficulty) >= 1 ? Number(entry.fsrsDifficulty) : 5.0;
+        const elapsedDays = Number(entry.lastReviewedAt) > 0
+          ? Math.max(0, (now - Number(entry.lastReviewedAt)) / DAY_MS)
+          : Math.max(1, Number(entry.intervalDays) || 1);
+
+        const r = fsrsRetrievability(elapsedDays, prevS);
+        const nextD = fsrsNextDifficulty(prevD, grade);
+
+        let nextS;
+        if (elapsedDays < 1) {
+          // FSRS-5 short-term same-day stability formula
+          nextS = prevS * Math.exp(FSRS_W[17] * (grade - 3 + FSRS_W[18]));
+        } else if (grade === 1) {
+          // Lapse / forget stability
+          const forgetS = FSRS_W[11] * Math.pow(nextD, -FSRS_W[12]) *
+            (Math.pow(prevS + 1, FSRS_W[13]) - 1) * Math.exp(FSRS_W[14] * (1 - r));
+          nextS = Math.min(prevS, forgetS);
+        } else {
+          // Recall stability (Hard = 2, Good = 3)
+          const hardPenalty = grade === 2 ? FSRS_W[15] : 1;
+          const growth = Math.exp(FSRS_W[8]) * (11 - nextD) * Math.pow(prevS, -FSRS_W[9]) *
+            (Math.exp(FSRS_W[10] * (1 - r)) - 1) * hardPenalty + 1;
+          nextS = prevS * growth;
+        }
+
+        nextS = fsrsClamp(nextS, 0.1, FSRS_MAX_INTERVAL);
+        const intervalDays = grade === 1 ? 1 : fsrsNextInterval(nextS);
+        return {
+          stability: Number(nextS.toFixed(4)),
+          difficulty: Number(nextD.toFixed(4)),
+          intervalDays,
+          retrievability: r
+        };
+      }
+
       function isDue(entry) {
         if (!entry.nextReviewAt) return true;
         return entry.nextReviewAt <= Date.now();
       }
 
       function formatNextReview(entry) {
-        if (entry.status === 'new' && (entry.reviewCount || 0) === 0) return '新词 · 建议立即复习';
-        const diff = (entry.nextReviewAt || 0) - Date.now();
-        if (diff <= 0) return `待复习 · 已复习 ${entry.reviewCount || 0} 次`;
-        const hours = Math.round(diff / (60 * 60 * 1000));
-        if (hours < 24) return `${Math.max(1, hours)} 小时后复习`;
-        const days = Math.round(diff / DAY_MS);
-        return `${days} 天后复习 · 已连续巩固 ${entry.streak || 0} 次`;
+        if (state.review.batchRequeueIds && state.review.batchRequeueIds.has(entry.id)) {
+          return '🔄 组内回炉巩固';
+        }
+        if (entry.status === 'new' && (entry.reviewCount || 0) === 0) return '新词 · FSRS 调度';
+        const now = Date.now();
+        const stab = Number(entry.fsrsStability) > 0 ? Number(entry.fsrsStability) : Number(entry.intervalDays) || 0;
+        const diff = (entry.nextReviewAt || 0) - now;
+        if (diff <= 0) {
+          if (stab >= 1 && Number(entry.lastReviewedAt) > 0) {
+            const elapsed = Math.max(0, (now - Number(entry.lastReviewedAt)) / DAY_MS);
+            const rPct = Math.round(fsrsRetrievability(elapsed, stab) * 100);
+            return `待复习 · 想起率 ${rPct}%`;
+          }
+          return `待复习 · 已复习 ${entry.reviewCount || 0} 次`;
+        }
+        const days = Math.max(1, Math.round(diff / DAY_MS));
+        return stab >= 1
+          ? `稳定度 ${Math.round(stab)} 天 · ${days} 天后复习`
+          : `${days} 天后复习 · 巩固 ${entry.streak || 0} 次`;
       }
 
       function computeNextIntervals(entry) {
-        const cur = entry.intervalDays || 0;
-        const learningDays = Math.max(1, cur >= 1 ? Math.round(cur * 1.2) : 1);
-        let masteredDays = 3;
-        if (cur >= 14) masteredDays = 30;
-        else if (cur >= 7) masteredDays = 14;
-        else if (cur >= 3) masteredDays = 7;
-        return { learningDays, masteredDays };
+        const now = Date.now();
+        const againRes = fsrsCompute(entry, 1, now);
+        const hardRes = fsrsCompute(entry, 2, now);
+        const goodRes = fsrsCompute(entry, 3, now);
+        const learningDays = Math.max(1, hardRes.intervalDays);
+        const masteredDays = Math.max(learningDays + 1, goodRes.intervalDays);
+        return { learningDays, masteredDays, againRes, hardRes, goodRes };
       }
 
       function applySrsRating(entry, rating) {
         const now = Date.now();
-        const { learningDays, masteredDays } = computeNextIntervals(entry);
+        const { learningDays, masteredDays, againRes, hardRes, goodRes } = computeNextIntervals(entry);
         entry.reviewCount = (entry.reviewCount || 0) + 1;
+        entry.lastReviewedAt = now;
 
         if (rating === 'new') {
           entry.status = 'new';
           entry.intervalDays = 0;
           entry.streak = 0;
+          entry.fsrsLapses = (entry.fsrsLapses || 0) + ((entry.reviewCount || 1) > 1 ? 1 : 0);
+          entry.fsrsStability = againRes.stability;
+          entry.fsrsDifficulty = againRes.difficulty;
           entry.nextReviewAt = now + 5 * 60 * 1000;
         } else if (rating === 'learning') {
           entry.status = 'learning';
           entry.intervalDays = learningDays;
+          entry.fsrsStability = hardRes.stability;
+          entry.fsrsDifficulty = hardRes.difficulty;
           entry.nextReviewAt = now + learningDays * DAY_MS;
         } else if (rating === 'mastered') {
           entry.status = 'mastered';
           entry.intervalDays = masteredDays;
           entry.streak = (entry.streak || 0) + 1;
+          entry.fsrsStability = goodRes.stability;
+          entry.fsrsDifficulty = goodRes.difficulty;
           entry.nextReviewAt = now + masteredDays * DAY_MS;
         }
         saveEntries();
@@ -5061,13 +5174,16 @@
 
         const existingSet = new Set(state.entries.map(e => e.id));
 
-        // Custom retry batch (e.g. retry weak cards in the completed group)
+        // Custom retry batch
         if (Array.isArray(customIds)) {
-          const validCustom = customIds.filter(id => existingSet.has(id));
-          state.review.queue = validCustom.slice(0, REVIEW_BATCH_SIZE);
+          const validCustom = customIds.filter(id => existingSet.has(id)).slice(0, REVIEW_BATCH_SIZE);
+          state.review.batchOriginalIds = validCustom.slice();
+          state.review.queue = validCustom.slice();
           state.review.index = 0;
-          state.review.batchDoneIds = new Set();
-          state.review.batchRatings = {};
+          state.review.batchGraduatedIds = new Set();
+          state.review.batchFirstRating = {};
+          state.review.batchRequeueIds = new Set();
+          state.review.batchGradDays = {};
           state.review.batchCompleted = false;
           state.review.batchResting = false;
           state.review.flipped = false;
@@ -5076,10 +5192,11 @@
           return;
         }
 
-        // Preserve current 10-word group on remote sync or single-entry edit
+        // Preserve current 10-word intra-group loop on remote sync or single-entry edit
         if (keepActiveBatch && state.review.queue.length > 0 && !state.review.batchCompleted) {
           const currentId = state.review.queue[state.review.index] || null;
           state.review.queue = state.review.queue.filter(id => existingSet.has(id));
+          state.review.batchOriginalIds = state.review.batchOriginalIds.filter(id => existingSet.has(id));
           if (state.review.queue.length > 0) {
             state.review.index = currentId && state.review.queue.includes(currentId)
               ? state.review.queue.indexOf(currentId)
@@ -5112,9 +5229,13 @@
           sliceStart = Math.floor(pos / REVIEW_BATCH_SIZE) * REVIEW_BATCH_SIZE;
         }
 
-        state.review.queue = candidates.slice(sliceStart, sliceStart + REVIEW_BATCH_SIZE);
-        state.review.batchDoneIds = new Set();
-        state.review.batchRatings = {};
+        const batchSlice = candidates.slice(sliceStart, sliceStart + REVIEW_BATCH_SIZE);
+        state.review.batchOriginalIds = batchSlice.slice();
+        state.review.queue = batchSlice.slice();
+        state.review.batchGraduatedIds = new Set();
+        state.review.batchFirstRating = {};
+        state.review.batchRequeueIds = new Set();
+        state.review.batchGradDays = {};
         state.review.batchCompleted = false;
         state.review.batchResting = false;
 
@@ -5137,22 +5258,22 @@
         emptyEl.style.display = 'none';
         batchEl.style.display = 'flex';
 
-        const q = state.review.queue;
-        const ratings = state.review.batchRatings || {};
-        let mastered = 0, learning = 0, weak = 0;
+        const orig = state.review.batchOriginalIds || [];
+        const ratings = state.review.batchFirstRating || {};
+        let firstPass = 0, viaLearning = 0, viaNew = 0;
         const weakIds = [];
-        for (const cid of q) {
+        for (const cid of orig) {
           const r = ratings[cid];
-          if (r === 'mastered') mastered++;
-          else if (r === 'learning') { learning++; weakIds.push(cid); }
-          else { weak++; weakIds.push(cid); }
+          if (r === 'mastered') firstPass++;
+          else if (r === 'learning') { viaLearning++; weakIds.push(cid); }
+          else { viaNew++; weakIds.push(cid); }
         }
 
         const remainingIds = getRemainingPoolIds();
         const remainingCount = remainingIds.length;
         const nextBatchSize = Math.min(REVIEW_BATCH_SIZE, remainingCount);
 
-        document.getElementById('review-counter').textContent = `第 ${state.review.batchNumber} 组 · 已完成`;
+        document.getElementById('review-counter').textContent = `第 ${state.review.batchNumber} 组 · 已通关`;
         document.getElementById('review-progress-fill').style.width = '100%';
         document.getElementById('review-srs-info').textContent = remainingCount > 0 ? `剩余 ${remainingCount} 词` : '本轮已全部学完';
 
@@ -5164,40 +5285,40 @@
         const restBtn = document.getElementById('btn-batch-rest');
 
         pillsEl.innerHTML = [
-          `<span class="batch-pill mastered">掌握 ${mastered}</span>`,
-          `<span class="batch-pill learning">模糊 ${learning}</span>`,
-          `<span class="batch-pill new">生疏 ${weak}</span>`
+          `<span class="batch-pill mastered">一次掌握 ${firstPass}</span>`,
+          `<span class="batch-pill learning">模糊巩固 ${viaLearning}</span>`,
+          `<span class="batch-pill new">生疏攻克 ${viaNew}</span>`
         ].join('');
 
         if (state.review.batchResting) {
           titleEl.textContent = '今日学习打卡完成';
           descEl.textContent = remainingCount > 0
-            ? `本组 ${q.length} 词进度已同步到云端。还有 ${remainingCount} 个词条等你下次来继续！`
-            : `本组 ${q.length} 词进度已同步到云端，当前筛选下的词条已全部学完！`;
+            ? `本组 ${orig.length} 词已全部通关并由 FSRS 排期同步云端。还有 ${remainingCount} 个词条等你下次继续！`
+            : `本组 ${orig.length} 词已全部通关并同步云端，当前筛选下的词条已全部学完！`;
           nextBtn.style.display = remainingCount > 0 ? 'inline-flex' : 'none';
           nextBtn.textContent = `还是继续学下一组（${nextBatchSize} 个）`;
           retryBtn.style.display = weakIds.length > 0 ? 'inline-flex' : 'none';
-          retryBtn.textContent = `重练本组生疏 / 模糊词（${weakIds.length} 个）`;
+          retryBtn.textContent = `再巩固一遍本组薄弱词（${weakIds.length} 个）`;
           restBtn.style.display = 'none';
           return;
         }
 
-        titleEl.textContent = `第 ${state.review.batchNumber} 组学习完成！（${q.length} 词）`;
+        titleEl.textContent = `第 ${state.review.batchNumber} 组通关完成！（${orig.length}/${orig.length} 全部掌握）`;
 
         if (remainingCount > 0) {
-          descEl.textContent = `当前还有 ${remainingCount} 个词条待学习，要不要继续学新的一组（${nextBatchSize} 个）？`;
+          descEl.textContent = `本组已由 FSRS 智能排定下次复习时间。还有 ${remainingCount} 个词条待学习，要不要继续学新的一组（${nextBatchSize} 个）？`;
           nextBtn.style.display = 'inline-flex';
           nextBtn.textContent = nextBatchSize === REVIEW_BATCH_SIZE
             ? `继续学下一组（${nextBatchSize} 个）`
             : `继续学最后一组（${nextBatchSize} 个）`;
         } else {
-          descEl.textContent = '太棒了！当前筛选下的词条已经全部学完，进度已同步到云端。';
+          descEl.textContent = '太棒了！当前筛选下的词条已全部通关，FSRS 复习计划已同步云端。';
           nextBtn.style.display = 'none';
         }
 
         if (weakIds.length > 0) {
           retryBtn.style.display = 'inline-flex';
-          retryBtn.textContent = `重练本组生疏 / 模糊词（${weakIds.length} 个）`;
+          retryBtn.textContent = `再巩固一遍本组薄弱词（${weakIds.length} 个）`;
         } else {
           retryBtn.style.display = 'none';
         }
@@ -5211,7 +5332,7 @@
         const emptyEl = document.getElementById('review-empty');
         const batchEl = document.getElementById('review-batch-complete');
 
-        if (state.review.batchCompleted && state.review.queue.length > 0) {
+        if (state.review.batchCompleted && state.review.batchOriginalIds.length > 0) {
           renderBatchCompleteCard();
           return;
         }
@@ -5247,19 +5368,21 @@
         }
         prefetchDictionaryAudio(entry);
 
-        const total = q.length;
-        const doneCount = state.review.batchDoneIds.size;
-        document.getElementById('review-counter').textContent = `第 ${state.review.batchNumber} 组 · ${state.review.index + 1}/${total}`;
+        const batchTotal = Math.max(1, state.review.batchOriginalIds.length || q.length);
+        const graduatedCount = state.review.batchGraduatedIds.size;
+        document.getElementById('review-counter').textContent = `第 ${state.review.batchNumber} 组 · 过关 ${graduatedCount}/${batchTotal}`;
         document.getElementById('review-srs-info').textContent = formatNextReview(entry);
-        const pct = Math.max(Math.round(((state.review.index + 1) / total) * 100), Math.round((doneCount / total) * 100));
-        document.getElementById('review-progress-fill').style.width = `${Math.min(100, pct)}%`;
+        const pct = Math.round((graduatedCount / batchTotal) * 100);
+        document.getElementById('review-progress-fill').style.width = `${Math.min(100, Math.max(pct, 6))}%`;
 
         const cardEl = document.getElementById('flashcard');
         cardEl.classList.toggle('flipped', state.review.flipped);
         const cardBackEl = cardEl.querySelector('.card-back');
         if (cardBackEl) cardBackEl.scrollTop = 0;
 
-        const tagsHtml = `${categoryBadgeHtml(entry.category)} ${statusBadgeHtml(entry.status)} ${entry.book ? `<span class="badge badge-book">${escapeHtml(entry.book)}</span>` : ''}`;
+        const isRequeue = state.review.batchRequeueIds.has(entry.id);
+        const requeueBadge = isRequeue ? `<span class="badge badge-requeue">🔄 回炉巩固</span>` : '';
+        const tagsHtml = `${requeueBadge}${categoryBadgeHtml(entry.category)} ${statusBadgeHtml(entry.status)} ${entry.book ? `<span class="badge badge-book">${escapeHtml(entry.book)}</span>` : ''}`;
         document.getElementById('card-front-tags').innerHTML = tagsHtml;
         document.getElementById('card-back-tags').innerHTML = tagsHtml;
 
@@ -5329,11 +5452,23 @@
         toggleOptionalSection('back-dialogue-wrap', 'card-back-dialogue', entry.dialogue);
 
         const { learningDays, masteredDays } = computeNextIntervals(entry);
-        document.getElementById('rate-sub-learning').textContent = `${learningDays} 天后复习`;
-        document.getElementById('rate-sub-mastered').textContent = `${masteredDays} 天后巩固`;
+        const subNewEl = document.getElementById('rate-sub-new');
+        const subLearnEl = document.getElementById('rate-sub-learning');
+        const subMasterEl = document.getElementById('rate-sub-mastered');
+
+        if (isRequeue) {
+          const gradDays = Math.max(1, state.review.batchGradDays[entry.id] || 1);
+          if (subNewEl) subNewEl.textContent = '2～3 张后再考';
+          if (subLearnEl) subLearnEl.textContent = '组末再考一次';
+          if (subMasterEl) subMasterEl.textContent = `过关 · ${gradDays} 天后`;
+        } else {
+          if (subNewEl) subNewEl.textContent = '2～3 张后再考';
+          if (subLearnEl) subLearnEl.textContent = `组末复测 · ${learningDays} 天`;
+          if (subMasterEl) subMasterEl.textContent = `过关 · ${masteredDays} 天后`;
+        }
 
         document.querySelectorAll('.rate-btn').forEach(btn => {
-          btn.classList.toggle('selected', btn.dataset.rate === entry.status && (entry.reviewCount || 0) > 0);
+          btn.classList.toggle('selected', btn.dataset.rate === entry.status && (entry.reviewCount || 0) > 0 && !isRequeue);
         });
       }
 
@@ -5350,38 +5485,72 @@
 
       function handleRateCurrentCard(rating) {
         if (state.review.batchCompleted) return;
-        const id = state.review.queue[state.review.index];
+        const q = state.review.queue;
+        const id = q[state.review.index];
         const entry = state.entries.find(e => e.id === id);
         if (!entry) return;
-        applySrsRating(entry, rating);
-        syncMetadataUI();
 
-        state.review.batchDoneIds.add(id);
-        state.review.batchRatings[id] = rating;
-
-        const labelMap = { new: '已标为生疏，本组结束可重练', learning: '已标为模糊，将在近期安排复习', mastered: '已标为掌握！继续保持' };
-        showToast(labelMap[rating] || '已更新进度');
-
-        // Advance to next unrated card in the current 10-word group, or finish this group
+        const isFirstAttempt = !state.review.batchFirstRating[id];
         state.review.flipped = false;
         state.review.sentenceRevealed = false;
-        const q = state.review.queue;
-        let nextIdx = -1;
-        for (let step = 1; step <= q.length; step++) {
-          const candIdx = (state.review.index + step) % q.length;
-          if (!state.review.batchDoneIds.has(q[candIdx])) {
-            nextIdx = candIdx;
-            break;
-          }
-        }
 
-        if (nextIdx === -1) {
-          // Completed all cards in the current group!
-          q.forEach(cid => state.review.excludedBatchIds.add(cid));
-          state.review.batchCompleted = true;
-          state.review.batchResting = false;
+        // Remove card from its current slot; either graduate it or reinsert into the group
+        q.splice(state.review.index, 1);
+
+        if (rating === 'mastered') {
+          if (isFirstAttempt) {
+            state.review.batchFirstRating[id] = 'mastered';
+            applySrsRating(entry, 'mastered');
+            showToast(`过关！FSRS 已安排 ${entry.intervalDays} 天后复习`);
+          } else {
+            // Requeued card graduated: keep honest FSRS interval computed from first attempt
+            const gradDays = Math.max(1, state.review.batchGradDays[id] || 1);
+            entry.status = 'learning';
+            entry.intervalDays = gradDays;
+            entry.nextReviewAt = Date.now() + gradDays * DAY_MS;
+            entry.lastReviewedAt = Date.now();
+            saveEntries();
+            showToast(`巩固过关！将于 ${gradDays} 天后再次复习`);
+          }
+          state.review.batchGraduatedIds.add(id);
+          state.review.batchRequeueIds.delete(id);
+          syncMetadataUI();
+
+          if (q.length === 0) {
+            state.review.batchOriginalIds.forEach(cid => state.review.excludedBatchIds.add(cid));
+            state.review.batchCompleted = true;
+            state.review.batchResting = false;
+          } else if (state.review.index >= q.length) {
+            state.review.index = 0;
+          }
+        } else if (rating === 'new') {
+          if (isFirstAttempt) {
+            state.review.batchFirstRating[id] = 'new';
+            applySrsRating(entry, 'new');
+            state.review.batchGradDays[id] = 1;
+          }
+          state.review.batchRequeueIds.add(id);
+          syncMetadataUI();
+
+          // Reinsert 2~3 cards ahead within this group for immediate short-term reinforcement
+          const offset = q.length >= 4 ? 3 : Math.min(q.length, 2);
+          const insertPos = Math.min(q.length, state.review.index + offset);
+          q.splice(insertPos, 0, id);
+          if (state.review.index >= q.length) state.review.index = 0;
+          showToast(q.length === 1 ? '仅剩最后 1 词，翻面再记住点「掌握」过关' : '已插入回炉，2～3 张后再次强化');
         } else {
-          state.review.index = nextIdx;
+          // rating === 'learning' (模糊): schedule FSRS Hard & re-test at the end of this group
+          if (isFirstAttempt) {
+            state.review.batchFirstRating[id] = 'learning';
+            applySrsRating(entry, 'learning');
+            state.review.batchGradDays[id] = Math.max(1, entry.intervalDays || 1);
+          }
+          state.review.batchRequeueIds.add(id);
+          syncMetadataUI();
+
+          q.push(id);
+          if (state.review.index >= q.length) state.review.index = 0;
+          showToast(q.length === 1 ? '仅剩最后 1 词，确认记住后点「掌握」过关' : '已排到本组末尾，稍后再考一次');
         }
 
         saveSession();
@@ -5859,11 +6028,11 @@
           saveSession();
         });
         document.getElementById('btn-batch-retry-weak').addEventListener('click', () => {
-          const ratings = state.review.batchRatings || {};
-          const weakIds = state.review.queue.filter(cid => ratings[cid] !== 'mastered');
+          const ratings = state.review.batchFirstRating || {};
+          const weakIds = (state.review.batchOriginalIds || []).filter(cid => ratings[cid] !== 'mastered');
           if (!weakIds.length) return;
           rebuildReviewQueue(false, { customIds: weakIds });
-          showToast(`开始重练本组 ${weakIds.length} 个生疏/模糊词`);
+          showToast(`开始再巩固本组 ${weakIds.length} 个薄弱词`);
         });
         document.getElementById('btn-batch-rest').addEventListener('click', () => {
           const remainingCount = getRemainingPoolIds().length;

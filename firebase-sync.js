@@ -108,6 +108,10 @@ function sanitizeEntry(raw, fallbackTs = Date.now()) {
     streak: clampInt(raw && raw.streak, 0, 1000000),
     nextReviewAt: clampEpoch(raw && raw.nextReviewAt),
     isSample: Boolean(raw && raw.isSample),
+    fsrsStability: clampNum(raw && raw.fsrsStability, 0, 36500),
+    fsrsDifficulty: clampNum(raw && raw.fsrsDifficulty, 0, 10),
+    fsrsLapses: clampInt(raw && raw.fsrsLapses, 0, 1000000),
+    lastReviewedAt: clampEpoch(raw && raw.lastReviewedAt),
     updatedAt
   };
 }
@@ -143,7 +147,8 @@ function entryFingerprint(e) {
   return JSON.stringify([
     e.id, e.expression, e.phonetic || '', e.syllables, e.category, e.sentence, e.meaning,
     e.nuance, e.collocations, e.dialogue, e.book, e.date, e.status,
-    e.intervalDays, e.reviewCount, e.streak, e.nextReviewAt, e.isSample
+    e.intervalDays, e.reviewCount, e.streak, e.nextReviewAt, e.isSample,
+    e.fsrsStability || 0, e.fsrsDifficulty || 0, e.fsrsLapses || 0, e.lastReviewedAt || 0
   ]);
 }
 
