@@ -318,10 +318,13 @@ async function bootstrapUserSync(user) {
     }
   }
 
-  // Record fingerprints of current cloud entries
+  // Record fingerprints of current cloud entries and initialize session timestamp watermark
   cloudEntriesFingerprint = new Map();
   for (const e of cloudEntries) {
     cloudEntriesFingerprint.set(e.id, entryFingerprint(e));
+  }
+  if (sessionData && sessionData.updatedAt) {
+    lastLocalSessionWriteAt = Math.max(lastLocalSessionWriteAt, Number(sessionData.updatedAt) || 0);
   }
 
   syncReady = true;
@@ -442,11 +445,13 @@ async function syncEntriesToCloud(entriesList) {
 function syncSessionToCloud(sessionObj) {
   if (!currentUser || !syncReady) return;
   const uid = currentUser.uid;
+  // Advance local watermark immediately so stale snapshots during the debounce window are ignored
+  lastLocalSessionWriteAt = Math.max(lastLocalSessionWriteAt, Date.now());
   if (sessionWriteTimer) clearTimeout(sessionWriteTimer);
   sessionWriteTimer = setTimeout(async () => {
     if (!currentUser || currentUser.uid !== uid) return;
     const payload = sanitizeSession(sessionObj, true);
-    lastLocalSessionWriteAt = payload.updatedAt;
+    lastLocalSessionWriteAt = Math.max(lastLocalSessionWriteAt, payload.updatedAt);
     try {
       await setDoc(doc(db, 'users', uid, 'state', 'session'), payload);
       notifySyncState('synced', '云端已同步');

@@ -4668,7 +4668,8 @@
         return { learningDays, masteredDays, againRes, hardRes, goodRes };
       }
 
-      function applySrsRating(entry, rating) {
+      function applySrsRating(entry, rating, opts = {}) {
+        const { keepDueForRequeue = false } = opts;
         const now = Date.now();
         const { learningDays, masteredDays, againRes, hardRes, goodRes } = computeNextIntervals(entry);
         entry.reviewCount = (entry.reviewCount || 0) + 1;
@@ -4681,13 +4682,13 @@
           entry.fsrsLapses = (entry.fsrsLapses || 0) + ((entry.reviewCount || 1) > 1 ? 1 : 0);
           entry.fsrsStability = againRes.stability;
           entry.fsrsDifficulty = againRes.difficulty;
-          entry.nextReviewAt = now + 5 * 60 * 1000;
+          entry.nextReviewAt = keepDueForRequeue ? (now - 1000) : (now + 5 * 60 * 1000);
         } else if (rating === 'learning') {
           entry.status = 'learning';
           entry.intervalDays = learningDays;
           entry.fsrsStability = hardRes.stability;
           entry.fsrsDifficulty = hardRes.difficulty;
-          entry.nextReviewAt = now + learningDays * DAY_MS;
+          entry.nextReviewAt = keepDueForRequeue ? (now - 1000) : (now + learningDays * DAY_MS);
         } else if (rating === 'mastered') {
           entry.status = 'mastered';
           entry.intervalDays = masteredDays;
@@ -5526,7 +5527,8 @@
         } else if (rating === 'new') {
           if (isFirstAttempt) {
             state.review.batchFirstRating[id] = 'new';
-            applySrsRating(entry, 'new');
+            // Keep entry due until it graduates from this 10-word group so sync/reload never drops it or pulls in extra words
+            applySrsRating(entry, 'new', { keepDueForRequeue: true });
             state.review.batchGradDays[id] = 1;
           }
           state.review.batchRequeueIds.add(id);
@@ -5535,20 +5537,20 @@
           // Reinsert 2~3 cards ahead within this group for immediate short-term reinforcement
           const offset = q.length >= 4 ? 3 : Math.min(q.length, 2);
           const insertPos = Math.min(q.length, state.review.index + offset);
-          q.splice(insertPos, 0, id);
+          if (!q.includes(id)) q.splice(insertPos, 0, id);
           if (state.review.index >= q.length) state.review.index = 0;
           showToast(q.length === 1 ? '仅剩最后 1 词，翻面再记住点「掌握」过关' : '已插入回炉，2～3 张后再次强化');
         } else {
           // rating === 'learning' (模糊): schedule FSRS Hard & re-test at the end of this group
           if (isFirstAttempt) {
             state.review.batchFirstRating[id] = 'learning';
-            applySrsRating(entry, 'learning');
+            applySrsRating(entry, 'learning', { keepDueForRequeue: true });
             state.review.batchGradDays[id] = Math.max(1, entry.intervalDays || 1);
           }
           state.review.batchRequeueIds.add(id);
           syncMetadataUI();
 
-          q.push(id);
+          if (!q.includes(id)) q.push(id);
           if (state.review.index >= q.length) state.review.index = 0;
           showToast(q.length === 1 ? '仅剩最后 1 词，确认记住后点「掌握」过关' : '已排到本组末尾，稍后再考一次');
         }
@@ -6594,6 +6596,11 @@
         if (!sess || typeof sess !== 'object') return;
         suppressCloudWrite = true;
         try {
+          const prevScope = state.review.scope;
+          const prevCategory = state.review.category;
+          const prevBook = state.review.book;
+          const prevShuffled = state.review.isShuffled;
+
           if (['due', 'unmastered', 'all'].includes(sess.scope)) state.review.scope = sess.scope;
           if (typeof sess.category === 'string' && sess.category) state.review.category = sess.category;
           if (typeof sess.book === 'string' && sess.book) state.review.book = sess.book;
@@ -6601,7 +6608,15 @@
           if (typeof sess.showSyllables === 'boolean') state.review.showSyllables = sess.showSyllables;
           state.review.isShuffled = Array.isArray(sess.customQueueOrder) && sess.customQueueOrder.length > 0;
           state.review.customQueueOrder = state.review.isShuffled ? sess.customQueueOrder.slice() : null;
-          state.review.pendingRestoreCardId = sess.lastCardId || null;
+
+          const filtersChanged = prevScope !== state.review.scope ||
+            prevCategory !== state.review.category ||
+            prevBook !== state.review.book ||
+            prevShuffled !== state.review.isShuffled;
+
+          if (!rebuildQueue || filtersChanged) {
+            state.review.pendingRestoreCardId = sess.lastCardId || null;
+          }
 
           const scopeEl = document.getElementById('review-scope');
           const catEl = document.getElementById('review-category');
@@ -6615,7 +6630,12 @@
           }
           if (rebuildQueue) {
             syncMetadataUI();
-            rebuildReviewQueue(false);
+            if (filtersChanged) {
+              rebuildReviewQueue(false, { resetBatches: true });
+            } else {
+              // Keep active 10-word batch intact; never pull extra words into the group on session sync
+              rebuildReviewQueue(true, { keepActiveBatch: true });
+            }
           }
         } finally {
           suppressCloudWrite = false;
