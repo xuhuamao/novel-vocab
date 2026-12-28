@@ -522,6 +522,10 @@
       min-width: 0;
     }
 
+    #review-active-area {
+      flex-direction: column;
+    }
+
     .review-progress-bar {
       width: 100%;
       height: 6px;
@@ -556,6 +560,7 @@
 
     .flashcard {
       position: relative;
+      display: grid;
       width: 100%;
       min-height: 360px;
       transform-style: preserve-3d;
@@ -568,6 +573,7 @@
     }
 
     .card-face {
+      grid-area: 1 / 1;
       position: relative;
       width: 100%;
       min-height: 360px;
@@ -591,17 +597,24 @@
     }
 
     .card-back {
-      position: absolute;
-      inset: 0;
+      position: relative;
+      inset: auto;
       transform: rotateY(180deg);
-      overflow-y: auto;
+      justify-content: flex-start;
+      overflow-y: visible;
+    }
+
+    .card-back .card-front-footer {
+      margin-top: auto;
     }
 
     .flashcard.flipped .card-front {
       visibility: hidden;
+      pointer-events: none;
     }
     .flashcard:not(.flipped) .card-back {
       visibility: hidden;
+      pointer-events: none;
     }
 
     .card-face-header {
@@ -1601,21 +1614,73 @@
       clip: rect(0, 0, 0, 0);
       white-space: nowrap;
     }
-    /* Distraction-free mobile Review mode + slide-over menu drawer */
+    /* Distraction-free mobile Review mode + full-height card layout */
     @media (max-width: 767px) {
+      body.review-focus:not(.auth-locked) {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        padding-bottom: 0;
+      }
       body.review-focus .app-header {
         display: none;
       }
-      body.review-focus .main-container {
-        padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+      body.review-focus:not(.auth-locked) .main-container {
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(74px + env(safe-area-inset-bottom, 0px));
+      }
+      body.review-focus #view-review.active {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+      }
+      body.review-focus .review-wrap {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+      }
+      body.review-focus .review-top-bar {
+        flex-shrink: 0;
+        margin-bottom: 8px;
+      }
+      body.review-focus #review-active-area {
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+      }
+      body.review-focus .flashcard-stage {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 10px;
+      }
+      body.review-focus .flashcard {
+        display: block;
+        flex: 1;
+        min-height: 0;
+        height: 100%;
       }
       body.review-focus .card-face {
-        min-height: 300px;
-        padding: 18px 18px 16px;
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        min-height: 0;
+        padding: 14px 16px 12px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
       }
       body.review-focus .card-front-center {
-        padding: 16px 0;
-        gap: 12px;
+        flex: 1;
+        justify-content: center;
+        padding: 12px 0;
+        gap: 14px;
       }
       body.review-focus .card-novel-quote {
         padding: 11px 14px;
@@ -1623,21 +1688,43 @@
         line-height: 1.6;
       }
       body.review-focus .card-front-footer {
-        padding-top: 10px;
+        padding-top: 8px;
+        flex-shrink: 0;
       }
-      body.review-focus .flashcard-stage {
-        margin-bottom: 12px;
+      body.review-focus .card-back-body {
+        gap: 8px;
+        margin: 10px 0 8px;
+      }
+      body.review-focus .card-back-expr {
+        font-size: 20px;
+      }
+      body.review-focus .back-section {
+        padding: 9px 12px;
+        border-radius: 10px;
+      }
+      body.review-focus .back-label {
+        font-size: 11px;
+        margin-bottom: 2px;
+      }
+      body.review-focus .back-content {
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      body.review-focus .back-content.meaning {
+        font-size: 15px;
+        line-height: 1.45;
       }
       body.review-focus .rating-bar {
+        flex-shrink: 0;
         gap: 8px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
       body.review-focus .rate-btn {
-        padding: 10px 6px;
+        padding: 9px 6px;
         font-size: 14px;
       }
-      body.review-focus .flashcard {
-        min-height: 300px;
+      body.review-focus .review-nav-row {
+        flex-shrink: 0;
       }
     }
 
@@ -4744,7 +4831,7 @@
           return;
         }
 
-        activeArea.style.display = 'block';
+        activeArea.style.display = 'flex';
         emptyEl.style.display = 'none';
 
         if (state.review.index >= q.length) state.review.index = 0;
@@ -4764,6 +4851,8 @@
 
         const cardEl = document.getElementById('flashcard');
         cardEl.classList.toggle('flipped', state.review.flipped);
+        const cardBackEl = cardEl.querySelector('.card-back');
+        if (cardBackEl) cardBackEl.scrollTop = 0;
 
         const tagsHtml = `${categoryBadgeHtml(entry.category)} ${statusBadgeHtml(entry.status)} ${entry.book ? `<span class="badge badge-book">${escapeHtml(entry.book)}</span>` : ''}`;
         document.getElementById('card-front-tags').innerHTML = tagsHtml;
