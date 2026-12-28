@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#2E5A4C" />
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#F8F5F0" stroke-opacity="0.16" stroke-width="6" />
+  <!-- Open book pages -->
+  <path d="M256 168 C218 144, 156 140, 108 156 L108 352 C156 336, 218 340, 256 364 Z" fill="#F8F5F0" />
+  <path d="M256 168 C294 144, 356 140, 404 156 L404 352 C356 336, 294 340, 256 364 Z" fill="#F1ECE3" />
+  <!-- Center spine crease -->
+  <line x1="256" y1="168" x2="256" y2="364" stroke="#C8BFA8" stroke-width="5" stroke-linecap="round" />
+  <!-- Subtle page text lines (left) -->
+  <path d="M140 202 Q184 195 224 208" fill="none" stroke="#8C8375" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round" />
+  <path d="M140 242 Q184 235 224 248" fill="none" stroke="#8C8375" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round" />
+  <path d="M140 282 Q184 275 216 286" fill="none" stroke="#8C8375" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round" />
+  <!-- Subtle page text lines (right) -->
+  <path d="M288 242 Q328 235 372 242" fill="none" stroke="#8C8375" stroke-opacity="0.4" stroke-width="10" stroke-linecap="round" />
+  <path d="M288 282 Q328 275 372 282" fill="none" stroke="#8C8375" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round" />
+  <!-- Warm amber bookmark ribbon -->
+  <path d="M312 138 L358 138 L358 234 L335 214 L312 234 Z" fill="#D99B38" />
+</svg>
