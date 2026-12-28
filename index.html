@@ -2189,6 +2189,119 @@
       background: currentColor;
       flex-shrink: 0;
     }
+
+    /* IPA Phonetic Transcription */
+    .card-phonetic {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Lucida Sans Unicode", "Segoe UI", system-ui, sans-serif;
+      font-size: 15.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      letter-spacing: 0.015em;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: inline-block;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .card-back-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+    }
+
+    .card-back-phonetic {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Lucida Sans Unicode", "Segoe UI", system-ui, sans-serif;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .entry-phonetic {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Lucida Sans Unicode", "Segoe UI", system-ui, sans-serif;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: -4px;
+    }
+
+    /* 10-word Batch Complete Card */
+    .batch-complete-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 28px 22px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin: auto 0;
+    }
+
+    .batch-complete-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .batch-complete-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .batch-complete-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+      max-width: 340px;
+    }
+
+    .batch-summary-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 2px 0 4px;
+    }
+
+    .batch-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .batch-pill.mastered { background: var(--status-mastered-bg); color: var(--status-mastered); }
+    .batch-pill.learning { background: var(--status-learning-bg); color: var(--status-learning); }
+    .batch-pill.new { background: var(--status-new-bg); color: var(--status-new); }
+
+    .batch-complete-actions {
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .batch-complete-actions .btn {
+      width: 100%;
+      justify-content: center;
+      padding: 11px 16px;
+    }
   </style>
 </head>
 <body class="review-focus auth-locked">
@@ -2343,6 +2456,7 @@
 
                 <div class="card-front-center">
                   <div class="card-expression" id="card-front-expr"></div>
+                  <div class="card-phonetic" id="card-front-phonetic" style="display:none;"></div>
                   <div id="card-front-syllables" style="display:none; flex-direction:column; align-items:center; gap:8px; max-width:100%;">
                     <div class="syllable-row" id="card-front-syl-row"></div>
                     <div class="syllable-legend" id="card-front-syl-legend">
@@ -2374,7 +2488,10 @@
 
                 <div class="card-back-body">
                   <div>
-                    <div class="card-back-expr" id="card-back-expr"></div>
+                    <div class="card-back-title-row">
+                      <div class="card-back-expr" id="card-back-expr"></div>
+                      <span class="card-back-phonetic" id="card-back-phonetic" style="display:none;"></span>
+                    </div>
                     <div class="syllable-row back-display" id="card-back-syl-row" style="display:none;"></div>
                   </div>
 
@@ -2430,6 +2547,20 @@
               <span><span class="kbd">←</span><span class="kbd">→</span> 切换</span>
             </div>
             <button class="btn btn-secondary btn-sm" id="btn-next-card" type="button">下一张 →</button>
+          </div>
+        </div>
+
+        <div class="batch-complete-card" id="review-batch-complete" style="display:none;">
+          <div class="batch-complete-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <h3 class="batch-complete-title" id="batch-complete-title">第 1 组学习完成！</h3>
+          <div class="batch-summary-pills" id="batch-summary-pills"></div>
+          <p class="batch-complete-desc" id="batch-complete-desc">要不要继续学新的一组（10 个）？</p>
+          <div class="batch-complete-actions">
+            <button class="btn btn-primary" id="btn-batch-next" type="button">继续学下一组（10 个）</button>
+            <button class="btn btn-secondary" id="btn-batch-retry-weak" type="button" style="display:none;">重练本组生疏 / 模糊词</button>
+            <button class="btn btn-secondary" id="btn-batch-rest" type="button">今天就到这里，先休息</button>
           </div>
         </div>
 
@@ -2528,10 +2659,14 @@
             </div>
           </div>
 
-          <div class="form-grid" style="margin-top:14px;">
+          <div class="form-grid two-col" style="margin-top:14px;">
+            <div class="field">
+              <label for="in-phonetic">音标（选填）</label>
+              <input class="input-control" id="in-phonetic" type="text" placeholder="例如：/rɪˈlʌk.tənt/（留空时单词自动查词典）" />
+            </div>
             <div class="field">
               <label for="in-syllables">音节与重音（选填）</label>
-              <input class="input-control" id="in-syllables" type="text" placeholder="用 · 分隔音节，ˈ 标主重音，ˌ 标次重音，例如：re·ˈluc·tant 或 ˌun·ex·ˈpect·ed" />
+              <input class="input-control" id="in-syllables" type="text" placeholder="用 · 分隔音节，ˈ 标主重音，例如：re·ˈluc·tant" />
               <div class="syllable-row form-preview" id="in-syllables-preview" style="display:none;"></div>
             </div>
           </div>
@@ -2795,7 +2930,11 @@
             </select>
           </div>
         </div>
-        <div class="form-grid" style="margin-top:12px;">
+        <div class="form-grid two-col" style="margin-top:12px;">
+          <div class="field">
+            <label for="edit-phonetic">音标（选填）</label>
+            <input class="input-control" id="edit-phonetic" type="text" placeholder="例如：/rɪˈlʌk.tənt/" />
+          </div>
           <div class="field">
             <label for="edit-syllables">音节与重音（选填）</label>
             <input class="input-control" id="edit-syllables" type="text" placeholder="例如：re·ˈluc·tant 或 ˈep·i·sode" />
@@ -4044,8 +4183,79 @@
 ];
         return items.map((item, i) => ({
           ...item,
+          phonetic: item.phonetic || BUILTIN_PHONETICS[item.id] || '',
           nextReviewAt: now - (items.length - i) * 100
         }));
+      }
+
+      const REVIEW_BATCH_SIZE = 10;
+      const BUILTIN_PHONETICS = {
+        sample_1: '/ˌnɑːn.ʃəˈlɑːnt/',
+        sample_2: '/ʌnˈflæp.ə.bəl/',
+        sample_3: '/baɪt ðə ˈbʊl.ɪt/',
+        sample_4: '/riːd bɪˈtwiːn ðə laɪnz/',
+        sample_5: '/kʌt miː sʌm slæk/',
+        sample_6: '/biːt əˈraʊnd ðə bʊʃ/',
+        sample_7: '/jeə raɪt, bɪˈkɔːz ðæt ˈɔːl.weɪz wɜːrks aʊt soʊ wel/',
+        sample_8: '/bles jʊr hɑːrt/',
+        pj_ch3_01: '/kənˈfeʃ.ən/',
+        pj_ch3_02: '/dɪtʃt/',
+        pj_ch3_03: '/ˈbiː.laɪn/',
+        pj_ch3_04: '/ˈrɑː.tən.ɪst/',
+        pj_ch3_05: '/dɪˈploʊ.mə/',
+        pj_ch3_06: '/ˈber.ɪst/',
+        pj_ch3_07: '/dʒɜːrk/',
+        pj_ch3_08: '/riːkt/',
+        pj_ch3_09: '/blerd/',
+        pj_ch3_10: '/struːn/',
+        pj_ch3_11: '/ˈθrɪft stɔːr/',
+        pj_ch3_12: '/skælp/',
+        pj_ch3_13: '/ˈnɔː.ʃəs/',
+        pj_ch3_14: '/ˈɡriː.si/',
+        pj_ch3_15: '/skaʊld/',
+        pj_ch3_16: '/ˈsnuː.ti/',
+        pj_ch3_17: '/tʃɪl/',
+        pj_ch3_18: '/ˈbluː.ber.i ˈsaʊ.ər strɪŋz/',
+        pj_ch3_19: '/ɪkˈspeld/',
+        pj_ch3_20: '/ˈsmʌð.ər.ɪŋ/',
+        pj_ch3_21: '/ˈkɑːn.ʃəns/',
+        pj_ch3_22: '/pɜːrst/',
+        pj_ch3_23: '/ˈsɑːr.kæz.əm/',
+        pj_ch3_24: '/ˈrʌf.əld/',
+        pj_ch3_25: '/ˈlʌm.bər/',
+        pj_ch3_26: '/ˈwɔːr.dɪŋ ɔːf ˈiː.vəl/',
+        pj_ch3_27: '/wækt/',
+        pj_ch3_28: '/rɪˈbel.jəs/',
+        pj_ch3_29: '/striːk/',
+        pj_ch3_30: '/skwer/',
+        pj_ch3_31: '/ɡʌts/',
+        pj_ch3_32: '/trentʃ/',
+        pj_ch3_33: '/stɔːkt/',
+        pj_ch3_34: '/ˈtɑːd.lər/',
+        pj_ch3_35: '/həˌluː.səˈneɪ.ʃən/',
+        pj_ch3_36: '/ˈɡoʊ.dɪŋ/',
+        pj_ch3_37: '/fɔːls/',
+        pj_ch3_38: '/ˈdɪs.tənt/',
+        pj_ch3_39: '/ˈtɔːr.tʃərd/',
+        pj_ch3_40: '/ˈmæl.ɪts/',
+        pj_ch3_41: '/ˈdes.pər.ət/',
+        pj_ch3_42: '/ˈbæk.drɑːp/',
+        pj_ch3_43: '/ˈstɜːrn.li/',
+        pj_ch3_44: '/ˈstæm.ərd/',
+        pj_ch3_45: '/ˈʃæɡ.i/',
+        pj_ch3_46: '/ˈhaɪndˌkwɔːr.tərz/',
+        pj_ch3_47: '/ˈkloʊ.vən huːvz/'
+      };
+
+      function applyBuiltinPhonetics(list) {
+        if (!Array.isArray(list)) return [];
+        return list.map(item => {
+          if (!item) return item;
+          if (!item.phonetic && BUILTIN_PHONETICS[item.id]) {
+            return { ...item, phonetic: BUILTIN_PHONETICS[item.id] };
+          }
+          return item;
+        });
       }
 
       let activeUserUid = null;
@@ -4071,6 +4281,9 @@
           if ((!copy.syllables || !String(copy.syllables).trim()) && sampleMap.has(copy.id)) {
             copy.syllables = sampleMap.get(copy.id).syllables;
           }
+          if ((!copy.phonetic || !String(copy.phonetic).trim()) && BUILTIN_PHONETICS[copy.id]) {
+            copy.phonetic = BUILTIN_PHONETICS[copy.id];
+          }
           if (String(copy.book || '').trim() === 'Percy Jackson and the Olympians, Book One: The Lightning Thief') {
             copy.book = 'The Lightning Thief';
           }
@@ -4088,7 +4301,7 @@
         const pjEntries = createPercyJacksonEntries();
         try {
           const raw = localStorage.getItem(getUserStorageKey(uid));
-          if (!raw) return [...pjEntries, ...createSampleEntries()];
+          if (!raw) return applyBuiltinPhonetics([...pjEntries, ...createSampleEntries()]);
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
             const migratedList = normalizeAndMigrateEntriesList(parsed);
@@ -4098,7 +4311,7 @@
         } catch (e) {
           // fallback if storage is blocked or corrupted
         }
-        return [...pjEntries, ...createSampleEntries()];
+        return applyBuiltinPhonetics([...pjEntries, ...createSampleEntries()]);
       }
 
       function isStorageAvailable() {
@@ -4208,6 +4421,12 @@
           accent: savedSession.accent === 'uk' ? 'uk' : 'us',
           queue: [],
           index: 0,
+          batchNumber: 1,
+          batchDoneIds: new Set(),
+          batchRatings: {},
+          batchCompleted: false,
+          batchResting: false,
+          excludedBatchIds: new Set(),
           flipped: false,
           showSyllables: typeof savedSession.showSyllables === 'boolean' ? savedSession.showSyllables : true,
           sentenceRevealed: false,
@@ -4389,6 +4608,7 @@
       const isIOSDevice = /iP(hone|ad|od)/i.test(navigator.userAgent || '') ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const dictAudioCache = new Map();
+      const dictPhoneticCache = new Map();
       const dictAudioPending = new Set();
 
       let sharedAudio = document.getElementById('vocab-audio');
@@ -4398,19 +4618,39 @@
       let speakCleanupTimer = null;
       let speakRequestId = 0;
 
+      function getEntryPhonetic(entry) {
+        if (!entry) return '';
+        const manual = String(entry.phonetic || '').trim();
+        if (manual) return manual;
+        if (BUILTIN_PHONETICS[entry.id]) return BUILTIN_PHONETICS[entry.id];
+        const clean = String(entry.expression || '').trim().replace(/^[“"'‘]+|[”"'’.,!?]+$/g, '').toLowerCase();
+        return dictPhoneticCache.get(clean) || '';
+      }
+
       function prefetchDictionaryAudio(entry) {
-        if (!entry || LOCAL_AUDIO_IDS.has(entry.id) || navigator.onLine === false) return;
+        if (!entry || navigator.onLine === false) return;
+        const needsAudio = !LOCAL_AUDIO_IDS.has(entry.id);
+        const needsPhonetic = !getEntryPhonetic(entry);
+        if (!needsAudio && !needsPhonetic) return;
         const clean = String(entry.expression || '').trim().replace(/^[“"'‘]+|[”"'’.,!?]+$/g, '').toLowerCase();
         if (!/^[a-z-]+$/.test(clean)) return;
-        if (dictAudioCache.has(clean) || dictAudioPending.has(clean)) return;
+        if ((!needsAudio || dictAudioCache.has(clean)) && (!needsPhonetic || dictPhoneticCache.has(clean))) return;
+        if (dictAudioPending.has(clean)) return;
         dictAudioPending.add(clean);
         fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`)
           .then(r => (r.ok ? r.json() : null))
           .then(data => {
             if (!Array.isArray(data)) return;
             const urls = [];
+            let foundIpa = '';
             for (const item of data) {
+              if (!foundIpa && item.phonetic && String(item.phonetic).trim()) {
+                foundIpa = String(item.phonetic).trim();
+              }
               for (const p of (item.phonetics || [])) {
+                if (!foundIpa && p.text && String(p.text).trim()) {
+                  foundIpa = String(p.text).trim();
+                }
                 let u = (p.audio || '').trim();
                 if (u.startsWith('//')) u = 'https:' + u;
                 if (u.startsWith('https://') && /\.mp3(\?|$)/i.test(u)) urls.push(u);
@@ -4418,6 +4658,22 @@
             }
             const us = urls.find(u => /-us\.mp3|\/us\//i.test(u)) || urls[0];
             if (us) dictAudioCache.set(clean, us);
+            if (foundIpa) {
+              dictPhoneticCache.set(clean, foundIpa);
+              const curId = state.review.queue[state.review.index];
+              if (curId === entry.id && !state.review.batchCompleted) {
+                const fp = document.getElementById('card-front-phonetic');
+                const bp = document.getElementById('card-back-phonetic');
+                if (fp && fp.style.display === 'none') {
+                  fp.textContent = foundIpa;
+                  fp.style.display = 'inline-block';
+                }
+                if (bp && bp.style.display === 'none') {
+                  bp.textContent = foundIpa;
+                  bp.style.display = 'inline';
+                }
+              }
+            }
           })
           .catch(() => {})
           .finally(() => dictAudioPending.delete(clean));
@@ -4756,7 +5012,7 @@
           btn.classList.toggle('active', btn.dataset.view === viewName);
         });
         if (viewName === 'review') {
-          rebuildReviewQueue(true);
+          rebuildReviewQueue(true, { keepActiveBatch: true });
         } else if (viewName === 'list') {
           renderList();
         } else if (viewName === 'add') {
@@ -4787,22 +5043,80 @@
         return pool;
       }
 
-      function rebuildReviewQueue(keepCurrentId = false) {
+      function getRemainingPoolIds() {
+        const poolIds = getFilteredReviewPool().map(e => e.id);
+        return poolIds.filter(id => !state.review.excludedBatchIds.has(id));
+      }
+
+      function rebuildReviewQueue(keepCurrentId = false, opts = {}) {
+        const { resetBatches = false, keepActiveBatch = false, customIds = null, advanceBatchNumber = false } = opts;
+
+        if (resetBatches) {
+          state.review.batchNumber = 1;
+          state.review.excludedBatchIds = new Set();
+        }
+        if (advanceBatchNumber) {
+          state.review.batchNumber = (state.review.batchNumber || 1) + 1;
+        }
+
+        const existingSet = new Set(state.entries.map(e => e.id));
+
+        // Custom retry batch (e.g. retry weak cards in the completed group)
+        if (Array.isArray(customIds)) {
+          const validCustom = customIds.filter(id => existingSet.has(id));
+          state.review.queue = validCustom.slice(0, REVIEW_BATCH_SIZE);
+          state.review.index = 0;
+          state.review.batchDoneIds = new Set();
+          state.review.batchRatings = {};
+          state.review.batchCompleted = false;
+          state.review.batchResting = false;
+          state.review.flipped = false;
+          state.review.sentenceRevealed = false;
+          renderReviewCard();
+          return;
+        }
+
+        // Preserve current 10-word group on remote sync or single-entry edit
+        if (keepActiveBatch && state.review.queue.length > 0 && !state.review.batchCompleted) {
+          const currentId = state.review.queue[state.review.index] || null;
+          state.review.queue = state.review.queue.filter(id => existingSet.has(id));
+          if (state.review.queue.length > 0) {
+            state.review.index = currentId && state.review.queue.includes(currentId)
+              ? state.review.queue.indexOf(currentId)
+              : Math.min(state.review.index, state.review.queue.length - 1);
+            renderReviewCard();
+            return;
+          }
+        }
+
         const targetId = state.review.pendingRestoreCardId || (keepCurrentId ? state.review.queue[state.review.index] : null);
         state.review.pendingRestoreCardId = null;
 
-        const pool = getFilteredReviewPool();
-        const poolIds = pool.map(e => e.id);
+        const poolIds = getFilteredReviewPool().map(e => e.id);
+        let orderedIds = poolIds;
 
         if (state.review.isShuffled && Array.isArray(state.review.customQueueOrder)) {
           const poolSet = new Set(poolIds);
           const ordered = state.review.customQueueOrder.filter(id => poolSet.has(id));
           const orderedSet = new Set(ordered);
           const remaining = poolIds.filter(id => !orderedSet.has(id));
-          state.review.queue = [...ordered, ...remaining];
-        } else {
-          state.review.queue = poolIds;
+          orderedIds = [...ordered, ...remaining];
         }
+
+        const candidates = orderedIds.filter(id => !state.review.excludedBatchIds.has(id));
+
+        // If restoring a specific card from cloud session, slice the 10-card group containing it
+        let sliceStart = 0;
+        if (targetId && candidates.includes(targetId)) {
+          const pos = candidates.indexOf(targetId);
+          sliceStart = Math.floor(pos / REVIEW_BATCH_SIZE) * REVIEW_BATCH_SIZE;
+        }
+
+        state.review.queue = candidates.slice(sliceStart, sliceStart + REVIEW_BATCH_SIZE);
+        state.review.batchDoneIds = new Set();
+        state.review.batchRatings = {};
+        state.review.batchCompleted = false;
+        state.review.batchResting = false;
 
         if (targetId && state.review.queue.includes(targetId)) {
           state.review.index = state.review.queue.indexOf(targetId);
@@ -4814,15 +5128,104 @@
         renderReviewCard();
       }
 
+      function renderBatchCompleteCard() {
+        const activeArea = document.getElementById('review-active-area');
+        const emptyEl = document.getElementById('review-empty');
+        const batchEl = document.getElementById('review-batch-complete');
+
+        activeArea.style.display = 'none';
+        emptyEl.style.display = 'none';
+        batchEl.style.display = 'flex';
+
+        const q = state.review.queue;
+        const ratings = state.review.batchRatings || {};
+        let mastered = 0, learning = 0, weak = 0;
+        const weakIds = [];
+        for (const cid of q) {
+          const r = ratings[cid];
+          if (r === 'mastered') mastered++;
+          else if (r === 'learning') { learning++; weakIds.push(cid); }
+          else { weak++; weakIds.push(cid); }
+        }
+
+        const remainingIds = getRemainingPoolIds();
+        const remainingCount = remainingIds.length;
+        const nextBatchSize = Math.min(REVIEW_BATCH_SIZE, remainingCount);
+
+        document.getElementById('review-counter').textContent = `第 ${state.review.batchNumber} 组 · 已完成`;
+        document.getElementById('review-progress-fill').style.width = '100%';
+        document.getElementById('review-srs-info').textContent = remainingCount > 0 ? `剩余 ${remainingCount} 词` : '本轮已全部学完';
+
+        const titleEl = document.getElementById('batch-complete-title');
+        const descEl = document.getElementById('batch-complete-desc');
+        const pillsEl = document.getElementById('batch-summary-pills');
+        const nextBtn = document.getElementById('btn-batch-next');
+        const retryBtn = document.getElementById('btn-batch-retry-weak');
+        const restBtn = document.getElementById('btn-batch-rest');
+
+        pillsEl.innerHTML = [
+          `<span class="batch-pill mastered">掌握 ${mastered}</span>`,
+          `<span class="batch-pill learning">模糊 ${learning}</span>`,
+          `<span class="batch-pill new">生疏 ${weak}</span>`
+        ].join('');
+
+        if (state.review.batchResting) {
+          titleEl.textContent = '今日学习打卡完成';
+          descEl.textContent = remainingCount > 0
+            ? `本组 ${q.length} 词进度已同步到云端。还有 ${remainingCount} 个词条等你下次来继续！`
+            : `本组 ${q.length} 词进度已同步到云端，当前筛选下的词条已全部学完！`;
+          nextBtn.style.display = remainingCount > 0 ? 'inline-flex' : 'none';
+          nextBtn.textContent = `还是继续学下一组（${nextBatchSize} 个）`;
+          retryBtn.style.display = weakIds.length > 0 ? 'inline-flex' : 'none';
+          retryBtn.textContent = `重练本组生疏 / 模糊词（${weakIds.length} 个）`;
+          restBtn.style.display = 'none';
+          return;
+        }
+
+        titleEl.textContent = `第 ${state.review.batchNumber} 组学习完成！（${q.length} 词）`;
+
+        if (remainingCount > 0) {
+          descEl.textContent = `当前还有 ${remainingCount} 个词条待学习，要不要继续学新的一组（${nextBatchSize} 个）？`;
+          nextBtn.style.display = 'inline-flex';
+          nextBtn.textContent = nextBatchSize === REVIEW_BATCH_SIZE
+            ? `继续学下一组（${nextBatchSize} 个）`
+            : `继续学最后一组（${nextBatchSize} 个）`;
+        } else {
+          descEl.textContent = '太棒了！当前筛选下的词条已经全部学完，进度已同步到云端。';
+          nextBtn.style.display = 'none';
+        }
+
+        if (weakIds.length > 0) {
+          retryBtn.style.display = 'inline-flex';
+          retryBtn.textContent = `重练本组生疏 / 模糊词（${weakIds.length} 个）`;
+        } else {
+          retryBtn.style.display = 'none';
+        }
+
+        restBtn.style.display = 'inline-flex';
+        restBtn.textContent = remainingCount > 0 ? '今天就到这里，先休息' : '重新开始新一轮（从头再来）';
+      }
+
       function renderReviewCard() {
         const activeArea = document.getElementById('review-active-area');
         const emptyEl = document.getElementById('review-empty');
+        const batchEl = document.getElementById('review-batch-complete');
+
+        if (state.review.batchCompleted && state.review.queue.length > 0) {
+          renderBatchCompleteCard();
+          return;
+        }
+        if (batchEl) batchEl.style.display = 'none';
+
         const q = state.review.queue;
 
         if (!q.length) {
           activeArea.style.display = 'none';
           emptyEl.style.display = 'block';
           const hasEntries = state.entries.length > 0;
+          document.getElementById('review-counter').textContent = '0 / 0';
+          document.getElementById('review-progress-fill').style.width = '0%';
+          document.getElementById('review-srs-info').textContent = hasEntries ? '已完成' : '空词库';
           document.getElementById('review-empty-title').textContent =
             hasEntries ? '当前筛选下的词条已全部复习完' : '词库还是空的';
           document.getElementById('review-empty-desc').textContent =
@@ -4839,15 +5242,17 @@
 
         const entry = state.entries.find(e => e.id === q[state.review.index]);
         if (!entry) {
-          rebuildReviewQueue(false);
+          rebuildReviewQueue(false, { keepActiveBatch: true });
           return;
         }
         prefetchDictionaryAudio(entry);
 
         const total = q.length;
-        document.getElementById('review-counter').textContent = `${state.review.index + 1} / ${total}`;
+        const doneCount = state.review.batchDoneIds.size;
+        document.getElementById('review-counter').textContent = `第 ${state.review.batchNumber} 组 · ${state.review.index + 1}/${total}`;
         document.getElementById('review-srs-info').textContent = formatNextReview(entry);
-        document.getElementById('review-progress-fill').style.width = `${Math.round(((state.review.index + 1) / total) * 100)}%`;
+        const pct = Math.max(Math.round(((state.review.index + 1) / total) * 100), Math.round((doneCount / total) * 100));
+        document.getElementById('review-progress-fill').style.width = `${Math.min(100, pct)}%`;
 
         const cardEl = document.getElementById('flashcard');
         cardEl.classList.toggle('flipped', state.review.flipped);
@@ -4861,6 +5266,26 @@
         const exprEl = document.getElementById('card-front-expr');
         exprEl.textContent = entry.expression;
         exprEl.classList.toggle('is-snark', entry.category === '吐槽/反讽' || entry.expression.length > 26);
+
+        const ipaText = getEntryPhonetic(entry);
+        const frontPhoneticEl = document.getElementById('card-front-phonetic');
+        const backPhoneticEl = document.getElementById('card-back-phonetic');
+        if (frontPhoneticEl) {
+          if (ipaText) {
+            frontPhoneticEl.textContent = ipaText;
+            frontPhoneticEl.style.display = 'inline-block';
+          } else {
+            frontPhoneticEl.style.display = 'none';
+          }
+        }
+        if (backPhoneticEl) {
+          if (ipaText) {
+            backPhoneticEl.textContent = ipaText;
+            backPhoneticEl.style.display = 'inline';
+          } else {
+            backPhoneticEl.style.display = 'none';
+          }
+        }
 
         const sylHtml = renderSyllablesHtml(entry.syllables);
         const toggleBtn = document.getElementById('btn-toggle-syllables');
@@ -4924,27 +5349,41 @@
       }
 
       function handleRateCurrentCard(rating) {
+        if (state.review.batchCompleted) return;
         const id = state.review.queue[state.review.index];
         const entry = state.entries.find(e => e.id === id);
         if (!entry) return;
         applySrsRating(entry, rating);
         syncMetadataUI();
 
-        const labelMap = { new: '已标为生疏，稍后会再次出现', learning: '已标为模糊，将在近期安排复习', mastered: '已标为掌握！继续保持' };
+        state.review.batchDoneIds.add(id);
+        state.review.batchRatings[id] = rating;
+
+        const labelMap = { new: '已标为生疏，本组结束可重练', learning: '已标为模糊，将在近期安排复习', mastered: '已标为掌握！继续保持' };
         showToast(labelMap[rating] || '已更新进度');
 
-        // Advance smoothly
+        // Advance to next unrated card in the current 10-word group, or finish this group
         state.review.flipped = false;
         state.review.sentenceRevealed = false;
-        if (state.review.scope === 'due' && rating !== 'new') {
-          state.review.queue.splice(state.review.index, 1);
-          if (state.review.index >= state.review.queue.length) state.review.index = 0;
-        } else if (state.review.scope === 'unmastered' && rating === 'mastered') {
-          state.review.queue.splice(state.review.index, 1);
-          if (state.review.index >= state.review.queue.length) state.review.index = 0;
-        } else {
-          state.review.index = (state.review.index + 1) % state.review.queue.length;
+        const q = state.review.queue;
+        let nextIdx = -1;
+        for (let step = 1; step <= q.length; step++) {
+          const candIdx = (state.review.index + step) % q.length;
+          if (!state.review.batchDoneIds.has(q[candIdx])) {
+            nextIdx = candIdx;
+            break;
+          }
         }
+
+        if (nextIdx === -1) {
+          // Completed all cards in the current group!
+          q.forEach(cid => state.review.excludedBatchIds.add(cid));
+          state.review.batchCompleted = true;
+          state.review.batchResting = false;
+        } else {
+          state.review.index = nextIdx;
+        }
+
         saveSession();
         renderReviewCard();
       }
@@ -5007,6 +5446,7 @@
                 ${statusBadgeHtml(e.status)}
               </div>
             </div>
+            ${getEntryPhonetic(e) ? `<div class="entry-phonetic">${escapeHtml(getEntryPhonetic(e))}</div>` : ''}
             ${e.syllables && e.syllables.trim() ? `<div class="syllable-row compact" aria-label="音节与重音">${renderSyllablesHtml(e.syllables)}</div>` : ''}
             <div class="entry-meaning">${escapeHtml(e.meaning)}</div>
             <div class="entry-sentence">${highlightSentence(e.sentence, e.expression)}</div>
@@ -5036,6 +5476,7 @@
         document.getElementById('edit-id').value = entry.id;
         document.getElementById('edit-expr').value = entry.expression;
         document.getElementById('edit-cat').value = CATEGORIES.includes(entry.category) ? entry.category : '单词';
+        document.getElementById('edit-phonetic').value = entry.phonetic || BUILTIN_PHONETICS[entry.id] || '';
         document.getElementById('edit-syllables').value = entry.syllables || '';
         updateSyllablePreview('edit-syllables', 'edit-syllables-preview');
         document.getElementById('edit-sentence').value = entry.sentence;
@@ -5071,6 +5512,7 @@
         if (!expression || !meaning) return null;
 
         const category = normalizeCategory(obj.category ?? obj.type ?? obj['分类']);
+        const phonetic = String(obj.phonetic ?? obj.ipa ?? obj['音标'] ?? '').trim();
         const nuance = String(obj.nuance ?? obj.tone ?? obj['语气'] ?? obj['潜台词'] ?? obj['潜台词/语气'] ?? '').trim();
         const collocations = String(obj.collocations ?? obj.usage ?? obj['搭配'] ?? obj['常见搭配'] ?? '').trim();
         const dialogue = String(obj.dialogue ?? obj.example ?? obj['对话'] ?? obj['例句'] ?? '').trim();
@@ -5082,6 +5524,7 @@
         return {
           id: uid(),
           expression,
+          phonetic,
           syllables,
           category,
           sentence: sentence || expression,
@@ -5378,38 +5821,60 @@
           state.review.scope = e.target.value;
           state.review.isShuffled = false;
           state.review.customQueueOrder = null;
-          rebuildReviewQueue(false);
+          rebuildReviewQueue(false, { resetBatches: true });
           saveSession();
         });
         document.getElementById('review-category').addEventListener('change', (e) => {
           state.review.category = e.target.value;
           state.review.isShuffled = false;
           state.review.customQueueOrder = null;
-          rebuildReviewQueue(false);
+          rebuildReviewQueue(false, { resetBatches: true });
           saveSession();
         });
         document.getElementById('review-book').addEventListener('change', (e) => {
           state.review.book = e.target.value;
           state.review.isShuffled = false;
           state.review.customQueueOrder = null;
-          rebuildReviewQueue(false);
+          rebuildReviewQueue(false, { resetBatches: true });
           saveSession();
         });
         document.getElementById('btn-shuffle-review').addEventListener('click', () => {
-          const q = state.review.queue;
-          for (let i = q.length - 1; i > 0; i--) {
+          const remainingPool = getRemainingPoolIds();
+          const pool = remainingPool.length ? remainingPool : getFilteredReviewPool().map(e => e.id);
+          for (let i = pool.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            [q[i], q[j]] = [q[j], q[i]];
+            [pool[i], pool[j]] = [pool[j], pool[i]];
           }
-          state.review.index = 0;
           state.review.isShuffled = true;
-          state.review.customQueueOrder = q.slice();
-          state.review.flipped = false;
-          state.review.sentenceRevealed = false;
+          state.review.customQueueOrder = pool.slice();
+          rebuildReviewQueue(false, { resetBatches: remainingPool.length === 0 });
           saveSession();
-          renderReviewCard();
           document.getElementById('menu-drawer').classList.remove('open');
-          showToast('已随机打乱卡片顺序');
+          showToast('已随机抽取新的一组（最多 10 个）');
+        });
+
+        // 10-word batch complete actions
+        document.getElementById('btn-batch-next').addEventListener('click', () => {
+          rebuildReviewQueue(false, { advanceBatchNumber: true });
+          saveSession();
+        });
+        document.getElementById('btn-batch-retry-weak').addEventListener('click', () => {
+          const ratings = state.review.batchRatings || {};
+          const weakIds = state.review.queue.filter(cid => ratings[cid] !== 'mastered');
+          if (!weakIds.length) return;
+          rebuildReviewQueue(false, { customIds: weakIds });
+          showToast(`开始重练本组 ${weakIds.length} 个生疏/模糊词`);
+        });
+        document.getElementById('btn-batch-rest').addEventListener('click', () => {
+          const remainingCount = getRemainingPoolIds().length;
+          if (remainingCount === 0) {
+            rebuildReviewQueue(false, { resetBatches: true });
+            saveSession();
+            showToast('已开始新一轮学习');
+          } else {
+            state.review.batchResting = true;
+            renderBatchCompleteCard();
+          }
         });
 
         // Flip card
@@ -5478,13 +5943,13 @@
           document.getElementById('review-scope').value = 'all';
           document.getElementById('review-category').value = 'all';
           document.getElementById('review-book').value = 'all';
-          rebuildReviewQueue(false);
+          rebuildReviewQueue(false, { resetBatches: true });
         });
         document.getElementById('btn-review-go-add').addEventListener('click', () => switchView('add'));
 
         // Keyboard shortcuts in Review view
         document.addEventListener('keydown', (e) => {
-          if (state.activeView !== 'review') return;
+          if (state.activeView !== 'review' || state.review.batchCompleted) return;
           const tag = (document.activeElement?.tagName || '').toLowerCase();
           if (['input', 'textarea', 'select'].includes(tag)) return;
           if (document.querySelector('.modal-backdrop.open')) return;
@@ -5609,6 +6074,7 @@
           const newEntry = {
             id: uid(),
             expression: document.getElementById('in-expr').value.trim(),
+            phonetic: document.getElementById('in-phonetic').value.trim(),
             syllables: document.getElementById('in-syllables').value.trim(),
             category: document.getElementById('in-cat').value,
             sentence: document.getElementById('in-sentence').value.trim(),
@@ -5792,6 +6258,7 @@
           const entry = state.entries.find(item => item.id === id);
           if (!entry) return;
           entry.expression = document.getElementById('edit-expr').value.trim();
+          entry.phonetic = document.getElementById('edit-phonetic').value.trim();
           entry.syllables = document.getElementById('edit-syllables').value.trim();
           entry.category = document.getElementById('edit-cat').value;
           entry.sentence = document.getElementById('edit-sentence').value.trim();
@@ -5805,7 +6272,7 @@
           saveEntries();
           syncMetadataUI();
           renderList();
-          rebuildReviewQueue(true);
+          rebuildReviewQueue(true, { keepActiveBatch: true });
           closeEditModal();
           showToast('已保存修改');
         });
@@ -6109,10 +6576,10 @@
             suppressCloudWrite = true;
             try {
               if (offlineFallback || !Array.isArray(entries)) {
-                state.entries = loadEntries(user.uid);
+                state.entries = applyBuiltinPhonetics(loadEntries(user.uid));
               } else {
-                state.entries = entries;
-                try { localStorage.setItem(getUserStorageKey(user.uid), JSON.stringify(entries)); } catch (e) {}
+                state.entries = applyBuiltinPhonetics(entries);
+                try { localStorage.setItem(getUserStorageKey(user.uid), JSON.stringify(state.entries)); } catch (e) {}
               }
               const effectiveSession = session || loadSession(user.uid);
               applySessionToUI(effectiveSession, false);
@@ -6123,7 +6590,7 @@
 
             document.body.classList.remove('auth-locked');
             syncMetadataUI();
-            rebuildReviewQueue(false);
+            rebuildReviewQueue(false, { resetBatches: true });
             renderList();
             updateSaveStatusUI();
 
@@ -6136,11 +6603,11 @@
             if (!activeUserUid) return;
             suppressCloudWrite = true;
             try {
-              state.entries = remoteEntries;
-              try { localStorage.setItem(getUserStorageKey(activeUserUid), JSON.stringify(remoteEntries)); } catch (e) {}
+              state.entries = applyBuiltinPhonetics(remoteEntries);
+              try { localStorage.setItem(getUserStorageKey(activeUserUid), JSON.stringify(state.entries)); } catch (e) {}
               lastSavedAt = Date.now();
               syncMetadataUI();
-              rebuildReviewQueue(true);
+              rebuildReviewQueue(true, { keepActiveBatch: true });
               if (state.activeView === 'list') renderList();
               updateSaveStatusUI();
             } finally {

@@ -92,6 +92,7 @@ function sanitizeEntry(raw, fallbackTs = Date.now()) {
   return {
     id,
     expression: expr,
+    phonetic: clampStr(raw && raw.phonetic, 200),
     syllables: clampStr(raw && raw.syllables, 300),
     category: cat,
     sentence: clampStr(raw && raw.sentence, 1000),
@@ -140,7 +141,7 @@ function sanitizeSession(raw, entriesInitialized = true) {
 
 function entryFingerprint(e) {
   return JSON.stringify([
-    e.id, e.expression, e.syllables, e.category, e.sentence, e.meaning,
+    e.id, e.expression, e.phonetic || '', e.syllables, e.category, e.sentence, e.meaning,
     e.nuance, e.collocations, e.dialogue, e.book, e.date, e.status,
     e.intervalDays, e.reviewCount, e.streak, e.nextReviewAt, e.isSample
   ]);

@@ -34,10 +34,11 @@ rules_version = '2';
 // 3. Collection: users/{userId}/entries
 //    Document ID: {entryId} (1..128 chars, must equal document `id` field)
 //    Note: Individual vocabulary flashcards with SRS scheduling state.
-//    Fields (all 18 required on create and update):
+//    Fields (18 required on create and update; 1 optional):
 //      - id: string (required, 1..128 chars, equals entryId, immutable on update)
 //      - expression: string (required, 1..300 chars)
 //      - syllables: string (required, 0..300 chars)
+//      - phonetic: string (optional, 0..200 chars, IPA transcription e.g. /kənˈfeʃ.ən/)
 //      - category: string (required, enum: '单词' | '词组' | '美式口语' | '吐槽/反讽')
 //      - sentence: string (required, 0..1000 chars)
 //      - meaning: string (required, 0..1000 chars)
@@ -189,6 +190,7 @@ service cloud.firestore {
           'id',
           'expression',
           'syllables',
+          'phonetic',
           'category',
           'sentence',
           'meaning',
@@ -229,6 +231,7 @@ service cloud.firestore {
         data.id == entryId &&
         isValidStringRange(data.expression, 1, 300) &&
         isValidStringRange(data.syllables, 0, 300) &&
+        (!('phonetic' in data) || isValidStringRange(data.phonetic, 0, 200)) &&
         data.category is string &&
         data.category in ['单词', '词组', '美式口语', '吐槽/反讽'] &&
         isValidStringRange(data.sentence, 0, 1000) &&
