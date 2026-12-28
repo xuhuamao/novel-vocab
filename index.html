@@ -2469,8 +2469,8 @@
         <div class="field">
           <label for="review-accent">发音口音</label>
           <select class="select-control" id="review-accent" aria-label="发音口音">
-            <option value="us">美音（真人词典优先）</option>
-            <option value="uk">英音（真人词典优先）</option>
+            <option value="us">美音（真人音频优先）</option>
+            <option value="uk">英音</option>
           </select>
         </div>
         <button class="btn btn-secondary btn-sm" id="btn-shuffle-review" type="button" style="width:100%; margin-top:2px;">
@@ -2508,6 +2508,8 @@
       </div>
     </div>
   </div>
+
+  <audio id="vocab-audio" playsinline preload="auto" style="display:none;"></audio>
 
   <script>
     (() => {
@@ -3885,12 +3887,51 @@
         return `<span class="badge badge-status-${s}">${STATUS_LABELS[s]}</span>`;
       }
 
-      let sharedAudio = null;
+      const LOCAL_AUDIO_IDS = new Set([
+        'sample_1', 'sample_2', 'sample_3', 'sample_4', 'sample_5', 'sample_6', 'sample_7', 'sample_8',
+        'pj_ch3_01', 'pj_ch3_02', 'pj_ch3_03', 'pj_ch3_04', 'pj_ch3_05', 'pj_ch3_06', 'pj_ch3_07', 'pj_ch3_08',
+        'pj_ch3_09', 'pj_ch3_10', 'pj_ch3_11', 'pj_ch3_12', 'pj_ch3_13', 'pj_ch3_14', 'pj_ch3_15', 'pj_ch3_16',
+        'pj_ch3_17', 'pj_ch3_18', 'pj_ch3_19', 'pj_ch3_20', 'pj_ch3_21', 'pj_ch3_22', 'pj_ch3_23', 'pj_ch3_24',
+        'pj_ch3_25', 'pj_ch3_26', 'pj_ch3_27', 'pj_ch3_28', 'pj_ch3_29', 'pj_ch3_30', 'pj_ch3_31', 'pj_ch3_32',
+        'pj_ch3_33', 'pj_ch3_34', 'pj_ch3_35', 'pj_ch3_36', 'pj_ch3_37', 'pj_ch3_38', 'pj_ch3_39', 'pj_ch3_40',
+        'pj_ch3_41', 'pj_ch3_42', 'pj_ch3_43', 'pj_ch3_44', 'pj_ch3_45', 'pj_ch3_46', 'pj_ch3_47'
+      ]);
+      const isIOSDevice = /iP(hone|ad|od)/i.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const dictAudioCache = new Map();
+      const dictAudioPending = new Set();
+
+      let sharedAudio = document.getElementById('vocab-audio');
       let sharedAudioUrl = '';
       let activeSpeakBtn = null;
       let speakFallbackTimer = null;
       let speakCleanupTimer = null;
       let speakRequestId = 0;
+
+      function prefetchDictionaryAudio(entry) {
+        if (!entry || LOCAL_AUDIO_IDS.has(entry.id) || navigator.onLine === false) return;
+        const clean = String(entry.expression || '').trim().replace(/^[“"'‘]+|[”"'’.,!?]+$/g, '').toLowerCase();
+        if (!/^[a-z-]+$/.test(clean)) return;
+        if (dictAudioCache.has(clean) || dictAudioPending.has(clean)) return;
+        dictAudioPending.add(clean);
+        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`)
+          .then(r => (r.ok ? r.json() : null))
+          .then(data => {
+            if (!Array.isArray(data)) return;
+            const urls = [];
+            for (const item of data) {
+              for (const p of (item.phonetics || [])) {
+                let u = (p.audio || '').trim();
+                if (u.startsWith('//')) u = 'https:' + u;
+                if (u.startsWith('https://') && /\.mp3(\?|$)/i.test(u)) urls.push(u);
+              }
+            }
+            const us = urls.find(u => /-us\.mp3|\/us\//i.test(u)) || urls[0];
+            if (us) dictAudioCache.set(clean, us);
+          })
+          .catch(() => {})
+          .finally(() => dictAudioPending.delete(clean));
+      }
 
       // Pre-warm system voices list for offline fallback
       if ('speechSynthesis' in window && typeof window.speechSynthesis.getVoices === 'function') {
@@ -3989,44 +4030,7 @@
         }
       }
 
-      function speakText(text, triggerBtn = null) {
-        const cleanText = String(text || '').trim().replace(/^[“"'‘]+|[”"'’]+$/g, '');
-        if (!cleanText) return;
-
-        speakRequestId += 1;
-        const reqId = speakRequestId;
-        const accent = state.review.accent === 'uk' ? 'uk' : 'us';
-
-        clearSpeakingState();
-        if (sharedAudio) {
-          try { sharedAudio.pause(); } catch (e) {}
-        }
-        if ('speechSynthesis' in window) {
-          try {
-            if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-              window.speechSynthesis.cancel();
-            }
-          } catch (e) {}
-        }
-
-        if (triggerBtn) {
-          activeSpeakBtn = triggerBtn;
-          activeSpeakBtn.classList.add('is-speaking');
-        }
-
-        // Safety cleanup so pulse never sticks forever (longer window for full sentences)
-        const maxDurationMs = Math.min(14000, Math.max(6500, cleanText.length * 140));
-        speakCleanupTimer = setTimeout(() => {
-          if (reqId === speakRequestId) clearSpeakingState();
-        }, maxDurationMs);
-
-        // Offline: go straight to best available local system voice synchronously inside user gesture
-        if (navigator.onLine === false) {
-          speakWithSpeechSynthesis(cleanText, accent, reqId, true);
-          return;
-        }
-
-        // Online: play real human / dictionary pronunciation FIRST (synchronously in tap gesture for iOS Safari)
+      function playMp3Url(url, cleanText, accent, reqId, allowFallback) {
         let started = false;
         let fellBack = false;
         const fallbackToLocal = () => {
@@ -4039,14 +4043,17 @@
           if (sharedAudio) {
             try { sharedAudio.pause(); } catch (e) {}
           }
-          speakWithSpeechSynthesis(cleanText, accent, reqId, true);
+          if (allowFallback) {
+            speakWithSpeechSynthesis(cleanText, accent, reqId, true);
+          } else {
+            clearSpeakingState();
+            showToast('发音加载失败，请检查音量或网络');
+          }
         };
 
         try {
-          const voiceType = accent === 'uk' ? 1 : 2;
-          const url = `https://dict.youdao.com/dictvoice?type=${voiceType}&audio=${encodeURIComponent(cleanText)}`;
           if (!sharedAudio) {
-            sharedAudio = new Audio();
+            sharedAudio = document.getElementById('vocab-audio') || new Audio();
             sharedAudio.preload = 'auto';
             sharedAudio.setAttribute('playsinline', '');
           }
@@ -4071,10 +4078,10 @@
           } else {
             sharedAudioUrl = url;
             sharedAudio.src = url;
+            sharedAudio.load();
           }
 
-          // Fallback to local voice if online dictionary audio stalls > 3.2s
-          speakFallbackTimer = setTimeout(fallbackToLocal, 3200);
+          speakFallbackTimer = setTimeout(fallbackToLocal, 3500);
 
           const playPromise = sharedAudio.play();
           if (playPromise && typeof playPromise.catch === 'function') {
@@ -4085,6 +4092,69 @@
         } catch (e) {
           fallbackToLocal();
         }
+      }
+
+      function speakText(text, triggerBtn = null, entryId = null) {
+        const cleanText = String(text || '').trim().replace(/^[“"'‘]+|[”"'’]+$/g, '');
+        if (!cleanText) return;
+
+        speakRequestId += 1;
+        const reqId = speakRequestId;
+        const accent = state.review.accent === 'uk' ? 'uk' : 'us';
+
+        clearSpeakingState();
+        if (sharedAudio) {
+          try { sharedAudio.pause(); } catch (e) {}
+        }
+        if ('speechSynthesis' in window) {
+          try {
+            if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+              window.speechSynthesis.cancel();
+            }
+          } catch (e) {}
+        }
+
+        if (triggerBtn) {
+          activeSpeakBtn = triggerBtn;
+          activeSpeakBtn.classList.add('is-speaking');
+        }
+
+        // Safety cleanup so pulse never sticks forever
+        const maxDurationMs = Math.min(14000, Math.max(6500, cleanText.length * 140));
+        speakCleanupTimer = setTimeout(() => {
+          if (reqId === speakRequestId) clearSpeakingState();
+        }, maxDurationMs);
+
+        // 1. Built-in static MP3 hosted on GitHub Pages (supports HTTP 206 Range on iOS Safari + offline SW cache!)
+        if (entryId && LOCAL_AUDIO_IDS.has(entryId) && accent === 'us') {
+          playMp3Url(`./audio/us/${entryId}.mp3`, cleanText, accent, reqId, true);
+          return;
+        }
+
+        // 2. Offline: go straight to best available local system voice synchronously inside user gesture
+        if (navigator.onLine === false) {
+          speakWithSpeechSynthesis(cleanText, accent, reqId, true);
+          return;
+        }
+
+        // 3. Cached static real-human MP3 from Free Dictionary API (supports HTTP 206 Range on iOS Safari)
+        const dictKey = cleanText.replace(/[.,!?]+$/g, '').toLowerCase();
+        if (accent === 'us' && dictAudioCache.has(dictKey)) {
+          playMp3Url(dictAudioCache.get(dictKey), cleanText, accent, reqId, true);
+          return;
+        }
+
+        // 4. On iOS Safari, dict.youdao.com ignores HTTP Range: bytes=0-1 (returns 200 instead of 206),
+        // which causes AVPlayer to fail silently; trigger local speechSynthesis synchronously inside tap gesture instead.
+        if (isIOSDevice) {
+          speakWithSpeechSynthesis(cleanText, accent, reqId, true);
+          return;
+        }
+
+        // 5. Desktop / Android: play Youdao natural dictionary audio with fallback
+        const voiceType = accent === 'uk' ? 1 : 2;
+        const youdaoUrl = `https://dict.youdao.com/dictvoice?type=${voiceType}&audio=${encodeURIComponent(cleanText)}`;
+        playMp3Url(youdaoUrl, cleanText, accent, reqId, true);
       }
 
       function showToast(msg) {
@@ -4282,6 +4352,7 @@
           rebuildReviewQueue(false);
           return;
         }
+        prefetchDictionaryAudio(entry);
 
         const total = q.length;
         document.getElementById('review-counter').textContent = `${state.review.index + 1} / ${total}`;
@@ -4874,12 +4945,12 @@
         document.getElementById('btn-speak-front').addEventListener('click', (e) => {
           e.stopPropagation();
           const entry = state.entries.find(item => item.id === state.review.queue[state.review.index]);
-          if (entry) speakText(entry.expression, e.currentTarget);
+          if (entry) speakText(entry.expression, e.currentTarget, entry.id);
         });
         document.getElementById('btn-speak-back').addEventListener('click', (e) => {
           e.stopPropagation();
           const entry = state.entries.find(item => item.id === state.review.queue[state.review.index]);
-          if (entry) speakText(entry.expression, e.currentTarget);
+          if (entry) speakText(entry.expression, e.currentTarget, entry.id);
         });
 
         document.querySelectorAll('.rate-btn').forEach(btn => {
@@ -4989,7 +5060,7 @@
           const entry = state.entries.find(item => item.id === id);
           if (!entry) return;
           if (action === 'speak') {
-            speakText(entry.expression, btn);
+            speakText(entry.expression, btn, entry.id);
           } else if (action === 'edit') {
             openEditModal(id);
           } else if (action === 'delete') {

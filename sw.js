@@ -1,4 +1,5 @@
-const CACHE_NAME = 'novel-vocab-pwa-v2';
+const CACHE_NAME = 'novel-vocab-pwa-v3';
+const AUDIO_CACHE = 'novel-vocab-audio-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -21,7 +22,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== AUDIO_CACHE)
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
@@ -48,11 +49,29 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Leave cross-origin requests (e.g., Youdao TTS audio fallback) untouched
   if (url.origin !== self.location.origin) return;
 
-  // Network-first with fast 2.5s timeout fallback to cache:
-  // gets fresh updates when online, opens reliably when offline or on flaky signal.
+  // IMPORTANT FOR iOS SAFARI:
+  // Do not intercept Range requests for audio files — let GitHub Pages answer HTTP 206 Partial Content natively!
+  if (request.headers.has('range')) return;
+
+  // Same-origin static MP3s (non-range requests): cache-first for fast replay and offline support
+  if (url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3')) {
+    event.respondWith(
+      caches.open(AUDIO_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const resp = await fetch(request);
+        if (resp && resp.status === 200) {
+          cache.put(request, resp.clone());
+        }
+        return resp;
+      })
+    );
+    return;
+  }
+
+  // Network-first with fast 2.5s timeout fallback to cache
   event.respondWith(
     fetchWithTimeout(request, 2500)
       .then((response) => {
