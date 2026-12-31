@@ -2652,7 +2652,8 @@
           <div class="form-grid cols-2">
             <div class="field">
               <label for="in-expr">英文表达 <span class="req">*</span></label>
-              <input class="input-control" id="in-expr" type="text" required placeholder="例如：bite the bullet" />
+              <input class="input-control" id="in-expr" type="text" required placeholder="例如：bite the bullet 或 ditch（动词推荐填原形）" />
+              <button type="button" id="btn-in-lemma-hint" class="auth-link-btn" style="display:none; text-align:left; margin-top:4px;"></button>
             </div>
             <div class="field">
               <label for="in-cat">分类 <span class="req">*</span></label>
@@ -2750,10 +2751,16 @@
         </div>
 
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px;">
-          <label style="display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--ink-secondary); cursor:pointer;">
-            <input type="checkbox" id="bulk-skip-dup" checked />
-            跳过已存在的重复表达（忽略大小写）
-          </label>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <label style="display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--ink-secondary); cursor:pointer;">
+              <input type="checkbox" id="bulk-skip-dup" checked />
+              跳过已存在的重复表达（忽略大小写）
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--ink-secondary); cursor:pointer;">
+              <input type="checkbox" id="bulk-auto-lemma" checked />
+              动词带时态自动还原为原形（如 ditched → ditch）
+            </label>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" id="btn-fill-bulk-example" type="button">填入示例</button>
             <button class="btn btn-secondary" id="btn-preview-bulk" type="button">解析预览</button>
@@ -3293,900 +3300,947 @@
       function createPercyJacksonEntries() {
         const now = Date.now();
         const items = [
-          {
-                    "id": "pj_ch3_01",
-                    "expression": "Confession",
-                    "syllables": "con·ˈfes·sion",
-                    "category": "单词",
-                    "sentence": "Confession time: I didn't actually read the whole chapter before the quiz started.",
-                    "meaning": "坦白、老实招来（常用作开场白 Confession time / I have a confession）",
-                    "nuance": "第3章 p.29 · 小说里常用作带点幽默或无奈的“自爆”开场，语气轻松直白。",
-                    "collocations": "confession time / make a confession / I have a confession to make",
-                    "dialogue": "A: Did you really eat the last donut?\nB: Confession: it was me. Couldn't resist.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_02",
-                    "expression": "ditched",
-                    "syllables": "ˈditched",
-                    "category": "美式口语",
-                    "sentence": "As soon as the final bell rang, he ditched his backpack by the door and ran straight out.",
-                    "meaning": "甩掉、扔下不管；美式口语也指翘课/放鸽子",
-                    "nuance": "第3章 p.29 · 非常地道的口语动词 ditch，带着“赶紧脱身、不想再理会”的随意感。",
-                    "collocations": "ditch class（翘课）/ ditch sb.（甩掉某人/放鸽子）/ ditch sth.（扔掉）",
-                    "dialogue": "A: Where's Jake?\nB: He ditched the meeting early to catch the game.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_03",
-                    "expression": "beeline",
-                    "syllables": "ˈbee·line",
-                    "category": "词组",
-                    "sentence": "After getting off the bus, she made a beeline straight for the kitchen.",
-                    "meaning": "径直冲向、直奔某处（常用 make a beeline for）",
-                    "nuance": "第3章 p.29 · 像蜜蜂直线飞回蜂巢一样，画面感很强，常带迫不及待或目标明确的感觉。",
-                    "collocations": "make a beeline for sth./sb. / head in a beeline",
-                    "dialogue": "A: The kids were starving.\nB: Tell me about it—they made a beeline for the pizza table.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_04",
-                    "expression": "rottenest",
-                    "syllables": "ˈrot·ten·est",
-                    "category": "吐槽/反讽",
-                    "sentence": "Of all the bad luck in the world, that was easily the rottenest day of my whole summer.",
-                    "meaning": "最糟糕透顶的、最倒霉烂透的（rotten 的最高级）",
-                    "nuance": "第3章 p.29 · 典型少年口吻吐槽词！比 worst 更有抱怨、委屈又带点夸张的情绪。",
-                    "collocations": "rotten luck（霉运）/ a rotten day（糟透的一天）/ feel rotten（难受/内疚）",
-                    "dialogue": "A: I failed the road test and lost my wallet.\nB: Ugh, that really is the rottenest luck.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_05",
-                    "expression": "diploma",
-                    "syllables": "di·ˈplo·ma",
-                    "category": "单词",
-                    "sentence": "She framed her high school diploma and hung it right above the living room couch.",
-                    "meaning": "毕业文凭、学位证书",
-                    "nuance": "第3章 p.30 · 美国中学/大学常用，泛指高中毕业证或大学文凭。",
-                    "collocations": "high school diploma / earn a diploma / get one's diploma",
-                    "dialogue": "A: Is that your college diploma on the wall?\nB: Yeah, Mom insisted on framing it.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_06",
-                    "expression": "barest",
-                    "syllables": "ˈbar·est",
-                    "category": "单词",
-                    "sentence": "The cabin had only the barest essentials: a cot, a lamp, and one dusty blanket.",
-                    "meaning": "最起码的、勉强够用的（bare 的最高级）",
-                    "nuance": "第3章 p.30 · 强调“少到不能再少”，常用来形容极其简陋、勉强及格的条件。",
-                    "collocations": "the barest essentials / the barest minimum / the barest hint of a smile",
-                    "dialogue": "A: Did they give you any clues?\nB: Just the barest hint—barely enough to guess.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_07",
-                    "expression": "jerk",
-                    "syllables": "ˈjerk",
-                    "category": "美式口语",
-                    "sentence": "Stop acting like such a jerk just because you had a rough morning.",
-                    "meaning": "混蛋、讨人厌的家伙（常见美式口语骂人/吐槽词）",
-                    "nuance": "第3章 p.30 · 语气不算极度脏，美剧和青少年小说最高频吐槽词之一，指自私、刻薄、不讲理的人。",
-                    "collocations": "what a jerk / act like a jerk / total jerk / complete jerk",
-                    "dialogue": "A: He took credit for my whole project.\nB: Seriously? What a total jerk.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_08",
-                    "expression": "reeked",
-                    "syllables": "ˈreeked",
-                    "category": "单词",
-                    "sentence": "The tiny apartment reeked of stale coffee, burnt toast, and wet dog.",
-                    "meaning": "弥漫着刺鼻难闻的气味、臭气熏天",
-                    "nuance": "第3章 p.30 · 比 smelled bad 强烈得多，带着扑面而来、让人皱眉反胃的画面感。",
-                    "collocations": "reek of sth. / reek of smoke / reek of garlic",
-                    "dialogue": "A: Whoa, this locker room reeks!\nB: Nobody opened a window all week.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_09",
-                    "expression": "blared",
-                    "syllables": "ˈblared",
-                    "category": "单词",
-                    "sentence": "A car horn blared right outside the window, jolting everyone awake at midnight.",
-                    "meaning": "发出刺耳响亮的噪音（喇叭、电视、音乐轰鸣）",
-                    "nuance": "第3章 p.31 · 听觉冲击力很强的动词，形容声音大到吵人、无法忽略。",
-                    "collocations": "music blared / TV blared / sirens blared / horns blared",
-                    "dialogue": "A: Could you hear me knocking?\nB: Sorry, the TV was blaring in the back room.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_10",
-                    "expression": "strewn",
-                    "syllables": "ˈstrewn",
-                    "category": "单词",
-                    "sentence": "Dirty laundry and old comic books were strewn all across the bedroom floor.",
-                    "meaning": "散落得满地都是、乱扔得到处都是（strew 的过去分词）",
-                    "nuance": "第3章 p.31 · 文学和小说里很常见的状态词，形容杂乱无章、随意铺开的画面。",
-                    "collocations": "strewn with sth. / strewn across the floor / be strewn about",
-                    "dialogue": "A: What happened to the living room?\nB: Wrapping paper was strewn everywhere after the party.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_11",
-                    "expression": "thrift-store",
-                    "syllables": "ˈthrift-store",
-                    "category": "词组",
-                    "sentence": "He walked in wearing a faded thrift-store jacket that looked older than he was.",
-                    "meaning": "二手旧货店的、慈善旧衣店淘来的（作定语）",
-                    "nuance": "第3章 p.31 · 美式文化高频词，thrift store 类似 Goodwill，用来形容廉价、旧款或复古淘来的衣物家具。",
-                    "collocations": "thrift-store clothes / thrift-store find / go thrifting",
-                    "dialogue": "A: Cool leather jacket!\nB: Thanks—it was a ten-dollar thrift-store find.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_12",
-                    "expression": "scalp",
-                    "syllables": "ˈscalp",
-                    "category": "单词",
-                    "sentence": "The cold breeze made the back of his scalp tingle.",
-                    "meaning": "头皮",
-                    "nuance": "第3章 p.31 · 也常在英语习语里表示紧张、害怕到“头皮发麻”。",
-                    "collocations": "itchy scalp / dry scalp / scalp massage / make one's scalp prickle",
-                    "dialogue": "A: That wind is freezing.\nB: Yeah, I can feel it right on my scalp.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_13",
-                    "expression": "nauseous",
-                    "syllables": "ˈnau·seous",
-                    "category": "单词",
-                    "sentence": "The swaying boat and the smell of diesel fuel made her feel nauseous.",
-                    "meaning": "恶心的、想吐的；作美式口语也常指晕船/反胃",
-                    "nuance": "第3章 p.31 · 日常美式口语中“feel nauseous”最常用，比 sick to my stomach 更直接。",
-                    "collocations": "feel nauseous / make sb. nauseous / mildly nauseous",
-                    "dialogue": "A: Are you okay? You look pale.\nB: Just a little nauseous from the bumpy ride.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_14",
-                    "expression": "greasy",
-                    "syllables": "ˈgrea·sy",
-                    "category": "单词",
-                    "sentence": "They grabbed two greasy paper bags of fries from the diner counter.",
-                    "meaning": "油腻腻的、油乎乎的",
-                    "nuance": "第3章 p.31 · 既可形容食物（油腻炸物），也可形容头发、手指油光发亮，常带一点嫌弃感。",
-                    "collocations": "greasy food / greasy hair / greasy fingers / greasy spoon（简陋油腻小餐馆）",
-                    "dialogue": "A: Want some more fries?\nB: No thanks, they're way too greasy for me.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_15",
-                    "expression": "scowled",
-                    "syllables": "ˈscowled",
-                    "category": "单词",
-                    "sentence": "He scowled at the stack of unpaid bills sitting on the kitchen counter.",
-                    "meaning": "拉长脸、愁眉苦脸地怒视/瞪着",
-                    "nuance": "第3章 p.32 · 小说神态高频动词，比 frowned 更有明显的敌意、烦躁或不爽。",
-                    "collocations": "scowl at sb./sth. / scowl darkly / answer with a scowl",
-                    "dialogue": "A: Did she like the joke?\nB: Not really—she just scowled and walked away.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_16",
-                    "expression": "snooty",
-                    "syllables": "ˈsnoo·ty",
-                    "category": "吐槽/反讽",
-                    "sentence": "Oh, sure, I don't want to bother your snooty little friends from private school.",
-                    "meaning": "傲慢势利的、眼高于顶的、瞧不起人的",
-                    "nuance": "第3章 p.32 · 带着浓浓的不屑和酸味吐槽感，常用来怼装清高、端着架子的人。",
-                    "collocations": "snooty waiter / snooty attitude / act snooty",
-                    "dialogue": "A: The hotel concierge barely looked at us.\nB: Ugh, I hate snooty places like that.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_17",
-                    "expression": "chill",
-                    "syllables": "ˈchill",
-                    "category": "美式口语",
-                    "sentence": "A sudden chill ran down his spine when the hallway lights flickered off.",
-                    "meaning": "寒意、一阵发冷（名词）；美式口语作动词/形容词指放松、冷静",
-                    "nuance": "第3章 p.32 · 小说里名词 chill 常和发毛、害怕连用；口语里 “Chill out!” 是叫人别激动。",
-                    "collocations": "a chill in the air / send a chill down one's spine / chill out（冷静点）",
-                    "dialogue": "A: Did you hear that noise downstairs?\nB: Yeah, gave me a serious chill.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_18",
-                    "expression": "blueberry sour strings",
-                    "syllables": "ˈblue·ber·ry ˈsour ˈstrings",
-                    "category": "词组",
-                    "sentence": "She always hid a bag of blueberry sour strings in the glove compartment for long drives.",
-                    "meaning": "蓝莓酸味糖条（美式经典长条软酸糖）",
-                    "nuance": "第3章 p.33 · 带有鲜明美国超市零食文化色彩的意象，强调酸甜带劲的童年/少年零食。",
-                    "collocations": "sour candy / sour strings / blueberry-flavored",
-                    "dialogue": "A: What snack should we grab for the movie?\nB: Definitely blueberry sour strings.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_19",
-                    "expression": "expelled",
-                    "syllables": "ex·ˈpelled",
-                    "category": "单词",
-                    "sentence": "If he got into one more fight in the cafeteria, the principal would have him expelled.",
-                    "meaning": "开除（学籍）、逐出",
-                    "nuance": "第3章 p.33 · 美国校园小说高频词，比 suspended（停学）严重得多，意味着彻底赶出学校。",
-                    "collocations": "get expelled from school / face expulsion / be expelled for cheating",
-                    "dialogue": "A: Why did he switch schools mid-year?\nB: He almost got expelled after the prank went wrong.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_20",
-                    "expression": "smothering",
-                    "syllables": "ˈsmoth·er·ing",
-                    "category": "单词",
-                    "sentence": "The August heat felt smothering, like stepping into a hot damp blanket.",
-                    "meaning": "令人窒息的、闷得喘不过气的；也指过度溺爱/管得太严",
-                    "nuance": "第3章 p.33 · 体感压迫感很强，既能形容闷热/浓烟，也能形容让人喘不过气的情感控制。",
-                    "collocations": "smothering heat / smothering silence / smother sb. with affection",
-                    "dialogue": "A: Let's turn on the AC.\nB: Please—this room is smothering.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_21",
-                    "expression": "conscience",
-                    "syllables": "ˈcon·science",
-                    "category": "单词",
-                    "sentence": "My conscience wouldn't let me blame someone else for a mistake I made.",
-                    "meaning": "良心、内疚感",
-                    "nuance": "第3章 p.34 · 注意发音不发 sc 的音 /ˈkɑːn.ʃəns/，别和 conscious（清醒的）混淆。",
-                    "collocations": "guilty conscience（愧疚）/ clear conscience（问心无愧）/ weigh on one's conscience",
-                    "dialogue": "A: Why did you finally tell the truth?\nB: It was eating at my conscience.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_22",
-                    "expression": "pursed",
-                    "syllables": "ˈpursed",
-                    "category": "单词",
-                    "sentence": "She pursed her lips tightly, clearly trying not to say what she was really thinking.",
-                    "meaning": "抿紧（嘴唇），表示不满、克制或心事重重",
-                    "nuance": "第3章 p.34 · 小说高频微表情动词，几乎固定搭配 lips，传达“忍住没发作”的微妙情绪。",
-                    "collocations": "purse one's lips / with pursed lips",
-                    "dialogue": "A: Did your boss agree to the change?\nB: She just pursed her lips and looked back at her screen.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_23",
-                    "expression": "sarcasm",
-                    "syllables": "ˈsar·ca·sm",
-                    "category": "吐槽/反讽",
-                    "sentence": "“Oh, brilliant idea,” she said, her voice dripping with sarcasm.",
-                    "meaning": "讽刺、挖苦、阴阳怪气",
-                    "nuance": "第3章 p.36 · 阅读美式小说必备元词汇！作者常配合 dripping with / thick with 描述角色正在说反话。",
-                    "collocations": "dripping with sarcasm / hint of sarcasm / thick sarcasm",
-                    "dialogue": "A: Wait, were you serious about waking up at 5 a.m.?\nB: No, that was pure sarcasm.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_24",
-                    "expression": "ruffled",
-                    "syllables": "ˈruf·fled",
-                    "category": "单词",
-                    "sentence": "He laughed and ruffled his little brother's hair before heading out the door.",
-                    "meaning": "弄乱（头发）；也指让人心烦、打乱平静",
-                    "nuance": "第3章 p.36 · 弄乱头发时常带亲昵宠溺感；用于情绪则多用 be ruffled（被激怒/慌乱）。",
-                    "collocations": "ruffle sb.'s hair / ruffle some feathers（惹人不快）/ stay unruffled",
-                    "dialogue": "A: Stop ruffling my hair—I just fixed it!\nB: Sorry, couldn't help it.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_25",
-                    "expression": "lumber",
-                    "syllables": "ˈlum·ber",
-                    "category": "单词",
-                    "sentence": "The heavy truck began to lumber up the steep gravel driveway.",
-                    "meaning": "笨重地缓慢移动/隆隆行进（动词）；木材（名词）",
-                    "nuance": "第3章 p.36 · 作动词非常形象，形容体型庞大或沉重吃力、晃晃悠悠地往前走。",
-                    "collocations": "lumber along / lumber up the stairs / lumber yard（木材厂）",
-                    "dialogue": "A: The old bear just lumbered across the trail.\nB: Good thing we stayed in the car.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_26",
-                    "expression": "warding-off-evil",
-                    "syllables": "ˈward·ing-off-ˈe·vil",
-                    "category": "词组",
-                    "sentence": "She tapped the wooden table three times, making a quick warding-off-evil gesture.",
-                    "meaning": "避邪的、驱邪保平安的（复合形容词）",
-                    "nuance": "第3章 p.36 · 源自短语 ward off evil，英语里常用连字符临时拼出画面感十足的形容词。",
-                    "collocations": "ward off evil / ward off a cold / warding-off-evil charm",
-                    "dialogue": "A: Why did he hang garlic by the door?\nB: Says it's a warding-off-evil habit from his grandma.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_27",
-                    "expression": "whacked",
-                    "syllables": "ˈwhacked",
-                    "category": "美式口语",
-                    "sentence": "He accidentally whacked his elbow against the locker door and cursed under his breath.",
-                    "meaning": "猛敲、重击、狠狠磕到/打到",
-                    "nuance": "第3章 p.37 · 带有清脆响声的口语动作词，比 hit 更有画面感和突发喜剧感。",
-                    "collocations": "whack sb./sth. / whack one's head / get whacked",
-                    "dialogue": "A: What happened to your shin?\nB: Whacked it right on the coffee table in the dark.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_28",
-                    "expression": "rebellious",
-                    "syllables": "re·ˈbel·lious",
-                    "category": "单词",
-                    "sentence": "Parents always worry when their quiet kid suddenly hits a rebellious phase.",
-                    "meaning": "叛逆的、不服管教的",
-                    "nuance": "第3章 p.38 · 青少年成长文学高频词，形容故意唱反调、拒绝顺从权威的态度。",
-                    "collocations": "rebellious streak / rebellious teenager / rebellious phase",
-                    "dialogue": "A: She dyed her hair bright green last night.\nB: Looks like she's entering her rebellious stage.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_29",
-                    "expression": "streak",
-                    "syllables": "ˈstreak",
-                    "category": "单词",
-                    "sentence": "Beneath her polite smile, there was a stubborn streak nobody liked to test.",
-                    "meaning": "（性格中的）一股劲儿、倾向；也指连胜/条纹",
-                    "nuance": "第3章 p.38 · 搭配 rebellious/stubborn/competitive streak 极常见，指骨子里偶尔冒出来的某面性格。",
-                    "collocations": "stubborn streak / rebellious streak / winning streak（连胜）/ mean streak（刻薄劲儿）",
-                    "dialogue": "A: I didn't expect him to argue with the coach.\nB: He's always had a fierce streak.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_30",
-                    "expression": "square",
-                    "syllables": "ˈsquare",
-                    "category": "美式口语",
-                    "sentence": "Are we square now, or do I still owe you five bucks for lunch?",
-                    "meaning": "扯平、两清；也可指端正坦诚（fair and square）",
-                    "nuance": "第3章 p.39 · 非常地道的口语用法！“We're square.” 就是“账清了/谁也不欠谁了”。",
-                    "collocations": "be square with sb. / call it square / fair and square（光明正大地）",
-                    "dialogue": "A: Here's the twenty I borrowed last week.\nB: Awesome, now we're square.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_31",
-                    "expression": "guts",
-                    "syllables": "ˈguts",
-                    "category": "美式口语",
-                    "sentence": "It took a lot of guts to stand up in front of the whole school and admit it.",
-                    "meaning": "勇气、胆量（复数名词）；字面指内脏",
-                    "nuance": "第3章 p.39 · 比 courage 接地气得多，美国人日常夸人有胆子或骂人不敢干都用 guts。",
-                    "collocations": "have the guts to do sth. / take guts / hate sb.'s guts（恨透某人）",
-                    "dialogue": "A: You really told the manager no?\nB: Yeah, took all the guts I had.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_32",
-                    "expression": "trench",
-                    "syllables": "ˈtrench",
-                    "category": "单词",
-                    "sentence": "Workers dug a deep trench along the sidewalk to replace the water pipe.",
-                    "meaning": "沟渠、壕沟、战壕（也指 trench coat 风衣）",
-                    "nuance": "第3章 p.40 · 常带“窄而深、凹陷下去”的地形画面。",
-                    "collocations": "dig a trench / in the trenches（在一线苦战）/ trench coat",
-                    "dialogue": "A: Watch your step by the curb.\nB: Whoa, that trench is way deeper than it looks.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_33",
-                    "expression": "stalked",
-                    "syllables": "ˈstalked",
-                    "category": "单词",
-                    "sentence": "He stalked out of the room without waiting for an answer.",
-                    "meaning": "（生气地）大步走开；也指悄悄尾随/跟踪猎物",
-                    "nuance": "第3章 p.40 · 两种核心画面：一是压着火气甩脸走人，二是像猛兽一样潜行跟踪。",
-                    "collocations": "stalk out of the room / stalk prey / stalk sb. online",
-                    "dialogue": "A: Did he explain why he was mad?\nB: Nope, just grabbed his keys and stalked out.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_34",
-                    "expression": "toddler",
-                    "syllables": "ˈtod·dler",
-                    "category": "单词",
-                    "sentence": "The toddler wobbled across the rug, arms stretched out for balance.",
-                    "meaning": "蹒跚学步的幼儿（约 1–3 岁）",
-                    "nuance": "第3章 p.40 · 来自动词 toddle（摇摇晃晃地走），在北美生活和小说里非常常用。",
-                    "collocations": "curious toddler / toddler years / chase after a toddler",
-                    "dialogue": "A: How old is your nephew now?\nB: Just turned two—total energetic toddler.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_35",
-                    "expression": "hallucination",
-                    "syllables": "hal·ˌlu·ci·ˈna·tion",
-                    "category": "单词",
-                    "sentence": "After thirty hours without sleep, he wondered if the shadow by the door was just a hallucination.",
-                    "meaning": "幻觉、幻象",
-                    "nuance": "第3章 p.40 · 重音落在倒数第二个音节 -ˈna-，前段有轻微次重音 ˌlu，奇幻/悬疑小说常用。",
-                    "collocations": "have hallucinations / visual hallucination / vivid hallucination",
-                    "dialogue": "A: Did you actually see a glowing sign in the woods?\nB: I'm hoping it wasn't a hallucination.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_36",
-                    "expression": "goading",
-                    "syllables": "ˈgoad·ing",
-                    "category": "单词",
-                    "sentence": "He kept goading me into racing him down the hill even though I knew it was dumb.",
-                    "meaning": "激将、挑衅、怂恿（故意逼人失控或去冒险）",
-                    "nuance": "第3章 p.41 · 带着“一边看热闹一边用话刺激你”的讨厌感，比 encouraging 贬义得多。",
-                    "collocations": "goad sb. into doing sth. / goad sb. on",
-                    "dialogue": "A: Why did you answer back?\nB: He spent ten minutes goading me in front of everyone.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_37",
-                    "expression": "false",
-                    "syllables": "ˈfalse",
-                    "category": "单词",
-                    "sentence": "She gave the reporters a bright, false smile and slipped into the elevator.",
-                    "meaning": "虚假的、虚伪的；也指错误的（true or false）",
-                    "nuance": "第3章 p.41 · 形容表情、承诺、线索时常带“看似真其实假”的刻意感。",
-                    "collocations": "false alarm（虚惊一场）/ false hope / false smile / false start",
-                    "dialogue": "A: Wait, is the fire drill canceled?\nB: False alarm—someone just burned popcorn.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_38",
-                    "expression": "distant",
-                    "syllables": "ˈdis·tant",
-                    "category": "单词",
-                    "sentence": "Ever since the argument, he had been quiet and strangely distant at dinner.",
-                    "meaning": "冷淡疏离的、心不在焉的；也指遥远的",
-                    "nuance": "第3章 p.42 · 描写人际关系时极常用，指“人坐在你对面，心却像在十万八千里外”。",
-                    "collocations": "grow distant / feel distant / distant relative / distant thunder",
-                    "dialogue": "A: Everything okay between you two?\nB: Not sure—she's seemed really distant all week.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_39",
-                    "expression": "tortured",
-                    "syllables": "ˈtor·tured",
-                    "category": "单词",
-                    "sentence": "The guitar let out a tortured screech when he accidentally hit all the wrong strings.",
-                    "meaning": "痛苦不堪的、受尽折磨的；（形容声音）刺耳煎熬的",
-                    "nuance": "第3章 p.42 · 小说常拟人化形容难听的噪音或极度纠结的神情，带夸张画面感。",
-                    "collocations": "tortured silence / tortured expression / tortured sound",
-                    "dialogue": "A: How's the violin practice going?\nB: Sounds like a tortured cat, honestly.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_40",
-                    "expression": "mallets",
-                    "syllables": "ˈmal·lets",
-                    "category": "单词",
-                    "sentence": "She tapped the wooden xylophone gently with a pair of soft rubber mallets.",
-                    "meaning": "木槌、敲击棒（敲鼓/木琴的槌，或钉木桩的槌）",
-                    "nuance": "第3章 p.42 · 比 hammer 更常指带圆头或软头的木槌/鼓槌，常在动作描写中出现。",
-                    "collocations": "wooden mallet / rubber mallet / drum mallets",
-                    "dialogue": "A: Hand me the mallet from the toolbox?\nB: The rubber one or the wooden one?",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_41",
-                    "expression": "desperate",
-                    "syllables": "ˈdes·per·ate",
-                    "category": "单词",
-                    "sentence": "With the storm rolling in, they made a desperate dash for the subway entrance.",
-                    "meaning": "拼命的、孤注一掷的、急切到绝望的",
-                    "nuance": "第3章 p.42 · 美国口语也常形容“非常迫切需要”（desperate for coffee / sleep）。",
-                    "collocations": "desperate attempt / desperate for sth. / desperate times call for desperate measures",
-                    "dialogue": "A: You drank three espressos before noon?\nB: I was desperate to stay awake through that lecture.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_42",
-                    "expression": "backdrop",
-                    "syllables": "ˈback·drop",
-                    "category": "单词",
-                    "sentence": "The glowing city skyline made a dramatic backdrop for the rooftop concert.",
-                    "meaning": "背景、大背景（环境或剧情的衬托）",
-                    "nuance": "第3章 p.42 · 比 background 更有电影镜头感和舞台感。",
-                    "collocations": "against the backdrop of / serve as a backdrop / dramatic backdrop",
-                    "dialogue": "A: That park looks incredible in the fall.\nB: Yeah, the red leaves make a great backdrop for photos.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_43",
-                    "expression": "sternly",
-                    "syllables": "ˈstern·ly",
-                    "category": "单词",
-                    "sentence": "The librarian looked over her glasses and sternly asked them to lower their voices.",
-                    "meaning": "严厉地、板着脸严肃地",
-                    "nuance": "第3章 p.43 · 形容长辈、老师或角色表情绷紧、语气不容置疑地提醒或训话。",
-                    "collocations": "speak sternly / warn sternly / look sternly at sb.",
-                    "dialogue": "A: Did Mom let you stay up late?\nB: No way, she sternly told me to turn off the light.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_44",
-                    "expression": "stammered",
-                    "syllables": "ˈstam·mered",
-                    "category": "单词",
-                    "sentence": "Caught completely off guard, he stammered an excuse nobody believed.",
-                    "meaning": "结结巴巴地说、支支吾吾地挤出一句话",
-                    "nuance": "第3章 p.43 · 比 stuttered 更常用于形容因紧张、心虚、吓到而一时说不利索。",
-                    "collocations": "stammer out an apology / stammer in surprise",
-                    "dialogue": "A: How did he react when you showed him the text?\nB: He just stammered and changed the subject.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_45",
-                    "expression": "shaggy",
-                    "syllables": "ˈshag·gy",
-                    "category": "单词",
-                    "sentence": "A huge shaggy dog bounded onto the porch, shaking rainwater everywhere.",
-                    "meaning": "毛发蓬乱粗长的、毛茸茸乱糟糟的",
-                    "nuance": "第3章 p.43 · 描写宠物毛发、少年没剪的头发或神话生物下半身兽毛非常传神。",
-                    "collocations": "shaggy dog / shaggy hair / shaggy coat",
-                    "dialogue": "A: Looks like you're overdue for a haircut.\nB: Yeah, it's getting pretty shaggy.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_46",
-                    "expression": "hindquarters",
-                    "syllables": "ˈhind·ˌquar·ters",
-                    "category": "单词",
-                    "sentence": "The horse shifted its weight back onto its hindquarters before leaping the fence.",
-                    "meaning": "（四足动物的）后躯、后半身（常指臀部和后腿）",
-                    "nuance": "第3章 p.43 · 奇幻小说描写马、山羊、半人羊等动物躯干高频词，主重音在前、次重音在后。",
-                    "collocations": "powerful hindquarters / rear up on its hindquarters",
-                    "dialogue": "A: Look how low the cat crouched.\nB: Its hindquarters are coiled—it's about to pounce.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          },
-          {
-                    "id": "pj_ch3_47",
-                    "expression": "cloven hooves",
-                    "syllables": "ˈclo·ven ˈhooves",
-                    "category": "词组",
-                    "sentence": "The creature left pairs of sharp prints in the mud—unmistakably cloven hooves.",
-                    "meaning": "分趾蹄、偶蹄（山羊、羊、牛、半人羊等劈开的蹄子）",
-                    "nuance": "第3章 p.43 · 希腊神话和奇幻文学标志性意象！注意单数是 hoof，复数是 hooves。",
-                    "collocations": "cloven hoof / cloven hooves / cloven-hoofed",
-                    "dialogue": "A: Wait, goats have split toes on their feet?\nB: Yep, they're called cloven hooves.",
-                    "book": "The Lightning Thief",
-                    "date": "2026-12-27",
-                    "status": "new",
-                    "intervalDays": 0,
-                    "reviewCount": 0,
-                    "streak": 0,
-                    "nextReviewAt": 0,
-                    "isSample": false
-          }
-];
+                  {
+                            "id": "pj_ch3_01",
+                            "expression": "confession",
+                            "syllables": "con·ˈfes·sion",
+                            "category": "单词",
+                            "sentence": "Confession time: I didn't actually read the whole chapter before the quiz started.",
+                            "meaning": "n. 忏悔；供认、招供；坦白、承认\n【小说语境】老实招来、自爆（常用开场白 Confession time / I have a confession）",
+                            "nuance": "第3章 p.29 · 小说里常用作带点幽默或无奈的“自爆”开场，语气轻松直白。",
+                            "collocations": "confession time / make a confession / I have a confession to make",
+                            "dialogue": "A: Did you really eat the last donut?\nB: Confession: it was me. Couldn't resist.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/kənˈfeʃ.ən/"
+                  },
+                  {
+                            "id": "pj_ch3_02",
+                            "expression": "ditch",
+                            "syllables": "ˈditch",
+                            "category": "美式口语",
+                            "sentence": "As soon as the final bell rang, he ditched his backpack by the door and ran straight out.",
+                            "meaning": "v. 抛弃、甩掉；翘课、放鸽子；紧急迫降；n. 沟渠、水沟\n【小说语境】扔下不管、赶紧脱身（原句用过去式 ditched）",
+                            "nuance": "第3章 p.29 · 非常地道的口语动词 ditch，带着“赶紧脱身、不想再理会”的随意感。",
+                            "collocations": "ditch class（翘课）/ ditch sb.（甩掉某人/放鸽子）/ ditch sth.（扔掉）",
+                            "dialogue": "A: Where's Jake?\nB: He ditched the meeting early to catch the game.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/dɪtʃ/"
+                  },
+                  {
+                            "id": "pj_ch3_03",
+                            "expression": "beeline",
+                            "syllables": "ˈbee·line",
+                            "category": "词组",
+                            "sentence": "After getting off the bus, she made a beeline straight for the kitchen.",
+                            "meaning": "n. 直线、最短路线；v. 径直走向\n【小说语境】径直冲向、直奔某处（常用 make a beeline for）",
+                            "nuance": "第3章 p.29 · 像蜜蜂直线飞回蜂巢一样，画面感很强，常带迫不及待或目标明确的感觉。",
+                            "collocations": "make a beeline for sth./sb. / head in a beeline",
+                            "dialogue": "A: The kids were starving.\nB: Tell me about it—they made a beeline for the pizza table.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈbiː.laɪn/"
+                  },
+                  {
+                            "id": "pj_ch3_04",
+                            "expression": "rottenest",
+                            "syllables": "ˈrot·ten·est",
+                            "category": "吐槽/反讽",
+                            "sentence": "Of all the bad luck in the world, that was easily the rottenest day of my whole summer.",
+                            "meaning": "adj.（rotten 最高级）rotten：腐烂的、发臭的；糟糕透顶的、恶劣的\n【小说语境】最倒霉烂透的、最糟心的",
+                            "nuance": "第3章 p.29 · 典型少年口吻吐槽词！比 worst 更有抱怨、委屈又带点夸张的情绪。",
+                            "collocations": "rotten luck（霉运）/ a rotten day（糟透的一天）/ feel rotten（难受/内疚）",
+                            "dialogue": "A: I failed the road test and lost my wallet.\nB: Ugh, that really is the rottenest luck.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈrɑː.tən.ɪst/"
+                  },
+                  {
+                            "id": "pj_ch3_05",
+                            "expression": "diploma",
+                            "syllables": "di·ˈplo·ma",
+                            "category": "单词",
+                            "sentence": "She framed her high school diploma and hung it right above the living room couch.",
+                            "meaning": "n. 毕业文凭、毕业证书、学位证；公文\n【小说语境】毕业文凭、学位证书",
+                            "nuance": "第3章 p.30 · 美国中学/大学常用，泛指高中毕业证或大学文凭。",
+                            "collocations": "high school diploma / earn a diploma / get one's diploma",
+                            "dialogue": "A: Is that your college diploma on the wall?\nB: Yeah, Mom insisted on framing it.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/dɪˈploʊ.mə/"
+                  },
+                  {
+                            "id": "pj_ch3_06",
+                            "expression": "barest",
+                            "syllables": "ˈbar·est",
+                            "category": "单词",
+                            "sentence": "The cabin had only the barest essentials: a cot, a lamp, and one dusty blanket.",
+                            "meaning": "adj.（bare 最高级）bare：赤裸的、光秃的；仅有的、起码的；v. 露出、揭露\n【小说语境】最起码的、勉强够用的",
+                            "nuance": "第3章 p.30 · 强调“少到不能再少”，常用来形容极其简陋、勉强及格的条件。",
+                            "collocations": "the barest essentials / the barest minimum / the barest hint of a smile",
+                            "dialogue": "A: Did they give you any clues?\nB: Just the barest hint—barely enough to guess.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈber.ɪst/"
+                  },
+                  {
+                            "id": "pj_ch3_07",
+                            "expression": "jerk",
+                            "syllables": "ˈjerk",
+                            "category": "美式口语",
+                            "sentence": "Stop acting like such a jerk just because you had a rough morning.",
+                            "meaning": "n. 混蛋、讨厌鬼；猛拉、急动；v. 猛地一拉/一扯\n【小说语境】混蛋、讨人厌的家伙（常见美式口语吐槽词）",
+                            "nuance": "第3章 p.30 · 语气不算极度脏，美剧和青少年小说最高频吐槽词之一，指自私、刻薄、不讲理的人。",
+                            "collocations": "what a jerk / act like a jerk / total jerk / complete jerk",
+                            "dialogue": "A: He took credit for my whole project.\nB: Seriously? What a total jerk.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/dʒɜːrk/"
+                  },
+                  {
+                            "id": "pj_ch3_08",
+                            "expression": "reek",
+                            "syllables": "ˈreek",
+                            "category": "单词",
+                            "sentence": "The tiny apartment reeked of stale coffee, burnt toast, and wet dog.",
+                            "meaning": "v. 散发恶臭、充满难闻气味；带有明显不良气息；n. 恶臭、浓烟\n【小说语境】弥漫着刺鼻难闻的气味、臭气熏天（原句用过去式 reeked）",
+                            "nuance": "第3章 p.30 · 比 smelled bad 强烈得多，带着扑面而来、让人皱眉反胃的画面感。",
+                            "collocations": "reek of sth. / reek of smoke / reek of garlic",
+                            "dialogue": "A: Whoa, this locker room reeks!\nB: Nobody opened a window all week.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/riːk/"
+                  },
+                  {
+                            "id": "pj_ch3_09",
+                            "expression": "blare",
+                            "syllables": "ˈblare",
+                            "category": "单词",
+                            "sentence": "A car horn blared right outside the window, jolting everyone awake at midnight.",
+                            "meaning": "v. 发出刺耳响亮的声音、轰鸣；n. 刺耳的响声\n【小说语境】喇叭/电视/音乐刺耳轰鸣（原句用过去式 blared）",
+                            "nuance": "第3章 p.31 · 听觉冲击力很强的动词，形容声音大到吵人、无法忽略。",
+                            "collocations": "music blared / TV blared / sirens blared / horns blared",
+                            "dialogue": "A: Could you hear me knocking?\nB: Sorry, the TV was blaring in the back room.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/bler/"
+                  },
+                  {
+                            "id": "pj_ch3_10",
+                            "expression": "strew",
+                            "syllables": "ˈstrew",
+                            "category": "单词",
+                            "sentence": "Dirty laundry and old comic books were strewn all across the bedroom floor.",
+                            "meaning": "v. 撒、播撒；散落、乱扔得到处都是（过去分词 strewn）\n【小说语境】散落得满地都是、乱扔一地（原句用过去分词 strewn）",
+                            "nuance": "第3章 p.31 · 文学和小说里很常见的状态词，形容杂乱无章、随意铺开的画面。",
+                            "collocations": "strewn with sth. / strewn across the floor / be strewn about",
+                            "dialogue": "A: What happened to the living room?\nB: Wrapping paper was strewn everywhere after the party.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/struː/"
+                  },
+                  {
+                            "id": "pj_ch3_11",
+                            "expression": "thrift-store",
+                            "syllables": "ˈthrift-store",
+                            "category": "词组",
+                            "sentence": "He walked in wearing a faded thrift-store jacket that looked older than he was.",
+                            "meaning": "n./adj. 二手旧货店（的）、慈善旧衣店（的）（thrift：节俭、节约）\n【小说语境】二手旧货店淘来的（作定语）",
+                            "nuance": "第3章 p.31 · 美式文化高频词，thrift store 类似 Goodwill，用来形容廉价、旧款或复古淘来的衣物家具。",
+                            "collocations": "thrift-store clothes / thrift-store find / go thrifting",
+                            "dialogue": "A: Cool leather jacket!\nB: Thanks—it was a ten-dollar thrift-store find.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈθrɪft stɔːr/"
+                  },
+                  {
+                            "id": "pj_ch3_12",
+                            "expression": "scalp",
+                            "syllables": "ˈscalp",
+                            "category": "单词",
+                            "sentence": "The cold breeze made the back of his scalp tingle.",
+                            "meaning": "n. 头皮；v. 剥头皮；高价倒卖（炒票、做黄牛）\n【小说语境】头皮",
+                            "nuance": "第3章 p.31 · 也常在英语习语里表示紧张、害怕到“头皮发麻”。",
+                            "collocations": "itchy scalp / dry scalp / scalp massage / make one's scalp prickle",
+                            "dialogue": "A: That wind is freezing.\nB: Yeah, I can feel it right on my scalp.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/skælp/"
+                  },
+                  {
+                            "id": "pj_ch3_13",
+                            "expression": "nauseous",
+                            "syllables": "ˈnau·seous",
+                            "category": "单词",
+                            "sentence": "The swaying boat and the smell of diesel fuel made her feel nauseous.",
+                            "meaning": "adj. 恶心的、想吐的、反胃的；令人作呕的\n【小说语境】反胃、想吐的（美式口语常指晕船/恶心）",
+                            "nuance": "第3章 p.31 · 日常美式口语中“feel nauseous”最常用，比 sick to my stomach 更直接。",
+                            "collocations": "feel nauseous / make sb. nauseous / mildly nauseous",
+                            "dialogue": "A: Are you okay? You look pale.\nB: Just a little nauseous from the bumpy ride.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈnɔː.ʃəs/"
+                  },
+                  {
+                            "id": "pj_ch3_14",
+                            "expression": "greasy",
+                            "syllables": "ˈgrea·sy",
+                            "category": "单词",
+                            "sentence": "They grabbed two greasy paper bags of fries from the diner counter.",
+                            "meaning": "adj. 油腻的、多脂的；涂满油脂的；油滑谄媚的\n【小说语境】油腻腻的、油乎乎的",
+                            "nuance": "第3章 p.31 · 既可形容食物（油腻炸物），也可形容头发、手指油光发亮，常带一点嫌弃感。",
+                            "collocations": "greasy food / greasy hair / greasy fingers / greasy spoon（简陋油腻小餐馆）",
+                            "dialogue": "A: Want some more fries?\nB: No thanks, they're way too greasy for me.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈɡriː.si/"
+                  },
+                  {
+                            "id": "pj_ch3_15",
+                            "expression": "scowl",
+                            "syllables": "ˈscowl",
+                            "category": "单词",
+                            "sentence": "He scowled at the stack of unpaid bills sitting on the kitchen counter.",
+                            "meaning": "v. 皱眉怒视、板着脸沉下脸来；n. 怒容、愁眉苦脸\n【小说语境】拉长脸、愁眉苦脸地瞪着（原句用过去式 scowled）",
+                            "nuance": "第3章 p.32 · 小说神态高频动词，比 frowned 更有明显的敌意、烦躁或不爽。",
+                            "collocations": "scowl at sb./sth. / scowl darkly / answer with a scowl",
+                            "dialogue": "A: Did she like the joke?\nB: Not really—she just scowled and walked away.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/skaʊl/"
+                  },
+                  {
+                            "id": "pj_ch3_16",
+                            "expression": "snooty",
+                            "syllables": "ˈsnoo·ty",
+                            "category": "吐槽/反讽",
+                            "sentence": "Oh, sure, I don't want to bother your snooty little friends from private school.",
+                            "meaning": "adj. 傲慢的、势利的、自命不凡的、目中无人的\n【小说语境】眼高于顶、瞧不起人的",
+                            "nuance": "第3章 p.32 · 带着浓浓的不屑和酸味吐槽感，常用来怼装清高、端着架子的人。",
+                            "collocations": "snooty waiter / snooty attitude / act snooty",
+                            "dialogue": "A: The hotel concierge barely looked at us.\nB: Ugh, I hate snooty places like that.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈsnuː.ti/"
+                  },
+                  {
+                            "id": "pj_ch3_17",
+                            "expression": "chill",
+                            "syllables": "ˈchill",
+                            "category": "美式口语",
+                            "sentence": "A sudden chill ran down his spine when the hallway lights flickered off.",
+                            "meaning": "n. 寒意、寒冷；风寒；v. 使变冷、冷藏；冷静放松；adj. 寒冷的；随和淡定的\n【小说语境】一阵寒意；美式口语也常指放松、淡定",
+                            "nuance": "第3章 p.32 · 小说里名词 chill 常和发毛、害怕连用；口语里 “Chill out!” 是叫人别激动。",
+                            "collocations": "a chill in the air / send a chill down one's spine / chill out（冷静点）",
+                            "dialogue": "A: Did you hear that noise downstairs?\nB: Yeah, gave me a serious chill.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/tʃɪl/"
+                  },
+                  {
+                            "id": "pj_ch3_18",
+                            "expression": "blueberry sour strings",
+                            "syllables": "ˈblue·ber·ry ˈsour ˈstrings",
+                            "category": "词组",
+                            "sentence": "She always hid a bag of blueberry sour strings in the glove compartment for long drives.",
+                            "meaning": "n. 蓝莓酸味糖条（blueberry 蓝莓；sour 酸的；string 细绳、长条）\n【小说语境】美式经典长条软酸糖",
+                            "nuance": "第3章 p.33 · 带有鲜明美国超市零食文化色彩的意象，强调酸甜带劲的童年/少年零食。",
+                            "collocations": "sour candy / sour strings / blueberry-flavored",
+                            "dialogue": "A: What snack should we grab for the movie?\nB: Definitely blueberry sour strings.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈbluː.ber.i ˈsaʊ.ər strɪŋz/"
+                  },
+                  {
+                            "id": "pj_ch3_19",
+                            "expression": "expel",
+                            "syllables": "ex·ˈpel",
+                            "category": "单词",
+                            "sentence": "If he got into one more fight in the cafeteria, the principal would have him expelled.",
+                            "meaning": "v. 开除（学籍）、逐出、驱逐；排出（气体/液体）\n【小说语境】开除学籍、赶出学校（原句用过去式 expelled）",
+                            "nuance": "第3章 p.33 · 美国校园小说高频词，比 suspended（停学）严重得多，意味着彻底赶出学校。",
+                            "collocations": "get expelled from school / face expulsion / be expelled for cheating",
+                            "dialogue": "A: Why did he switch schools mid-year?\nB: He almost got expelled after the prank went wrong.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ɪkˈspel/"
+                  },
+                  {
+                            "id": "pj_ch3_20",
+                            "expression": "smother",
+                            "syllables": "ˈsmoth·er",
+                            "category": "单词",
+                            "sentence": "The August heat felt smothering, like stepping into a hot damp blanket.",
+                            "meaning": "v. 使窒息、闷死；闷熄（火）；压抑、掩盖；过度溺爱/管得太严\n【小说语境】令人喘不过气的、过度管束的（原句用现在分词 smothering）",
+                            "nuance": "第3章 p.33 · 体感压迫感很强，既能形容闷热/浓烟，也能形容让人喘不过气的情感控制。",
+                            "collocations": "smothering heat / smothering silence / smother sb. with affection",
+                            "dialogue": "A: Let's turn on the AC.\nB: Please—this room is smothering.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈsmʌð.ər/"
+                  },
+                  {
+                            "id": "pj_ch3_21",
+                            "expression": "conscience",
+                            "syllables": "ˈcon·science",
+                            "category": "单词",
+                            "sentence": "My conscience wouldn't let me blame someone else for a mistake I made.",
+                            "meaning": "n. 良心、道德心；内疚感、愧疚\n【小说语境】良心、内疚感",
+                            "nuance": "第3章 p.34 · 注意发音不发 sc 的音 /ˈkɑːn.ʃəns/，别和 conscious（清醒的）混淆。",
+                            "collocations": "guilty conscience（愧疚）/ clear conscience（问心无愧）/ weigh on one's conscience",
+                            "dialogue": "A: Why did you finally tell the truth?\nB: It was eating at my conscience.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈkɑːn.ʃəns/"
+                  },
+                  {
+                            "id": "pj_ch3_22",
+                            "expression": "purse",
+                            "syllables": "ˈpurse",
+                            "category": "单词",
+                            "sentence": "She pursed her lips tightly, clearly trying not to say what she was really thinking.",
+                            "meaning": "n. 钱包、女用手提包；奖金；v. 抿紧、撮起（嘴唇）\n【小说语境】抿紧嘴唇，表示不满、克制或心事重重（原句用过去式 pursed）",
+                            "nuance": "第3章 p.34 · 小说高频微表情动词，几乎固定搭配 lips，传达“忍住没发作”的微妙情绪。",
+                            "collocations": "purse one's lips / with pursed lips",
+                            "dialogue": "A: Did your boss agree to the change?\nB: She just pursed her lips and looked back at her screen.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/pɜːrs/"
+                  },
+                  {
+                            "id": "pj_ch3_23",
+                            "expression": "sarcasm",
+                            "syllables": "ˈsar·ca·sm",
+                            "category": "吐槽/反讽",
+                            "sentence": "“Oh, brilliant idea,” she said, her voice dripping with sarcasm.",
+                            "meaning": "n. 讽刺、挖苦、嘲讽、反话\n【小说语境】讽刺、挖苦、阴阳怪气",
+                            "nuance": "第3章 p.36 · 阅读美式小说必备元词汇！作者常配合 dripping with / thick with 描述角色正在说反话。",
+                            "collocations": "dripping with sarcasm / hint of sarcasm / thick sarcasm",
+                            "dialogue": "A: Wait, were you serious about waking up at 5 a.m.?\nB: No, that was pure sarcasm.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈsɑːr.kæz.əm/"
+                  },
+                  {
+                            "id": "pj_ch3_24",
+                            "expression": "ruffle",
+                            "syllables": "ˈruf·fle",
+                            "category": "单词",
+                            "sentence": "He laughed and ruffled his little brother's hair before heading out the door.",
+                            "meaning": "v. 弄乱（头发/羽毛）；使心烦、激怒；n. 褶边、荷叶边\n【小说语境】弄乱头发；打乱平静、让人心烦（原句用过去式 ruffled）",
+                            "nuance": "第3章 p.36 · 弄乱头发时常带亲昵宠溺感；用于情绪则多用 be ruffled（被激怒/慌乱）。",
+                            "collocations": "ruffle sb.'s hair / ruffle some feathers（惹人不快）/ stay unruffled",
+                            "dialogue": "A: Stop ruffling my hair—I just fixed it!\nB: Sorry, couldn't help it.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈrʌf.əl/"
+                  },
+                  {
+                            "id": "pj_ch3_25",
+                            "expression": "lumber",
+                            "syllables": "ˈlum·ber",
+                            "category": "单词",
+                            "sentence": "The heavy truck began to lumber up the steep gravel driveway.",
+                            "meaning": "n. 木材、木料；无用杂物；v. 笨重缓慢地移动；强加于人\n【小说语境】沉重地缓慢行进、隆隆移动",
+                            "nuance": "第3章 p.36 · 作动词非常形象，形容体型庞大或沉重吃力、晃晃悠悠地往前走。",
+                            "collocations": "lumber along / lumber up the stairs / lumber yard（木材厂）",
+                            "dialogue": "A: The old bear just lumbered across the trail.\nB: Good thing we stayed in the car.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈlʌm.bər/"
+                  },
+                  {
+                            "id": "pj_ch3_26",
+                            "expression": "warding-off-evil",
+                            "syllables": "ˈward·ing-off-ˈe·vil",
+                            "category": "词组",
+                            "sentence": "She tapped the wooden table three times, making a quick warding-off-evil gesture.",
+                            "meaning": "adj. 避邪的、驱邪的（ward off 挡开、避开；evil 邪恶）\n【小说语境】驱邪保平安的（复合形容词）",
+                            "nuance": "第3章 p.36 · 源自短语 ward off evil，英语里常用连字符临时拼出画面感十足的形容词。",
+                            "collocations": "ward off evil / ward off a cold / warding-off-evil charm",
+                            "dialogue": "A: Why did he hang garlic by the door?\nB: Says it's a warding-off-evil habit from his grandma.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈwɔːr.dɪŋ ɔːf ˈiː.vəl/"
+                  },
+                  {
+                            "id": "pj_ch3_27",
+                            "expression": "whack",
+                            "syllables": "ˈwhack",
+                            "category": "美式口语",
+                            "sentence": "He accidentally whacked his elbow against the locker door and cursed under his breath.",
+                            "meaning": "v. 猛击、重打、狠敲；n. 重击、猛击声；份额\n【小说语境】狠狠磕到/重击一下（原句用过去式 whacked）",
+                            "nuance": "第3章 p.37 · 带有清脆响声的口语动作词，比 hit 更有画面感和突发喜剧感。",
+                            "collocations": "whack sb./sth. / whack one's head / get whacked",
+                            "dialogue": "A: What happened to your shin?\nB: Whacked it right on the coffee table in the dark.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/wæk/"
+                  },
+                  {
+                            "id": "pj_ch3_28",
+                            "expression": "rebellious",
+                            "syllables": "re·ˈbel·lious",
+                            "category": "单词",
+                            "sentence": "Parents always worry when their quiet kid suddenly hits a rebellious phase.",
+                            "meaning": "adj. 叛逆的、反叛的、不服管教的、难控制的\n【小说语境】叛逆的、不服管教的",
+                            "nuance": "第3章 p.38 · 青少年成长文学高频词，形容故意唱反调、拒绝顺从权威的态度。",
+                            "collocations": "rebellious streak / rebellious teenager / rebellious phase",
+                            "dialogue": "A: She dyed her hair bright green last night.\nB: Looks like she's entering her rebellious stage.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/rɪˈbel.jəs/"
+                  },
+                  {
+                            "id": "pj_ch3_29",
+                            "expression": "streak",
+                            "syllables": "ˈstreak",
+                            "category": "单词",
+                            "sentence": "Beneath her polite smile, there was a stubborn streak nobody liked to test.",
+                            "meaning": "n. 条纹、条痕；一段连续运气/连胜；某种性格倾向；v. 飞奔、划过\n【小说语境】性格中隐藏的一股劲儿/特质",
+                            "nuance": "第3章 p.38 · 搭配 rebellious/stubborn/competitive streak 极常见，指骨子里偶尔冒出来的某面性格。",
+                            "collocations": "stubborn streak / rebellious streak / winning streak（连胜）/ mean streak（刻薄劲儿）",
+                            "dialogue": "A: I didn't expect him to argue with the coach.\nB: He's always had a fierce streak.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/striːk/"
+                  },
+                  {
+                            "id": "pj_ch3_30",
+                            "expression": "square",
+                            "syllables": "ˈsquare",
+                            "category": "美式口语",
+                            "sentence": "Are we square now, or do I still owe you five bucks for lunch?",
+                            "meaning": "n. 正方形；广场；平方；adj. 方形的；公平的；两清的；v. 结清、使一致\n【小说语境】扯平、两清；端正坦诚（fair and square）",
+                            "nuance": "第3章 p.39 · 非常地道的口语用法！“We're square.” 就是“账清了/谁也不欠谁了”。",
+                            "collocations": "be square with sb. / call it square / fair and square（光明正大地）",
+                            "dialogue": "A: Here's the twenty I borrowed last week.\nB: Awesome, now we're square.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/skwer/"
+                  },
+                  {
+                            "id": "pj_ch3_31",
+                            "expression": "guts",
+                            "syllables": "ˈguts",
+                            "category": "美式口语",
+                            "sentence": "It took a lot of guts to stand up in front of the whole school and admit it.",
+                            "meaning": "n. 勇气、胆量、魄力；内脏、肠子；核心内容（单数 gut：肠道、直觉）\n【小说语境】勇气、胆量",
+                            "nuance": "第3章 p.39 · 比 courage 接地气得多，美国人日常夸人有胆子或骂人不敢干都用 guts。",
+                            "collocations": "have the guts to do sth. / take guts / hate sb.'s guts（恨透某人）",
+                            "dialogue": "A: You really told the manager no?\nB: Yeah, took all the guts I had.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ɡʌts/"
+                  },
+                  {
+                            "id": "pj_ch3_32",
+                            "expression": "trench",
+                            "syllables": "ˈtrench",
+                            "category": "单词",
+                            "sentence": "Workers dug a deep trench along the sidewalk to replace the water pipe.",
+                            "meaning": "n. 沟渠、壕沟、战壕；海沟；v. 挖沟\n【小说语境】沟渠、壕沟（也常见于 trench coat 风衣）",
+                            "nuance": "第3章 p.40 · 常带“窄而深、凹陷下去”的地形画面。",
+                            "collocations": "dig a trench / in the trenches（在一线苦战）/ trench coat",
+                            "dialogue": "A: Watch your step by the curb.\nB: Whoa, that trench is way deeper than it looks.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/trentʃ/"
+                  },
+                  {
+                            "id": "pj_ch3_33",
+                            "expression": "stalk",
+                            "syllables": "ˈstalk",
+                            "category": "单词",
+                            "sentence": "He stalked out of the room without waiting for an answer.",
+                            "meaning": "v. 悄悄尾随、跟踪；怒气冲冲地大步走；蔓延；n.（植物的）茎、梗\n【小说语境】生气地大步走开（原句用过去式 stalked）",
+                            "nuance": "第3章 p.40 · 两种核心画面：一是压着火气甩脸走人，二是像猛兽一样潜行跟踪。",
+                            "collocations": "stalk out of the room / stalk prey / stalk sb. online",
+                            "dialogue": "A: Did he explain why he was mad?\nB: Nope, just grabbed his keys and stalked out.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/stɔːk/"
+                  },
+                  {
+                            "id": "pj_ch3_34",
+                            "expression": "toddler",
+                            "syllables": "ˈtod·dler",
+                            "category": "单词",
+                            "sentence": "The toddler wobbled across the rug, arms stretched out for balance.",
+                            "meaning": "n. 蹒跚学步的幼儿、刚会走路的小孩（约 1–3 岁）\n【小说语境】蹒跚学步的小孩",
+                            "nuance": "第3章 p.40 · 来自动词 toddle（摇摇晃晃地走），在北美生活和小说里非常常用。",
+                            "collocations": "curious toddler / toddler years / chase after a toddler",
+                            "dialogue": "A: How old is your nephew now?\nB: Just turned two—total energetic toddler.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈtɑːd.lər/"
+                  },
+                  {
+                            "id": "pj_ch3_35",
+                            "expression": "hallucination",
+                            "syllables": "hal·ˌlu·ci·ˈna·tion",
+                            "category": "单词",
+                            "sentence": "After thirty hours without sleep, he wondered if the shadow by the door was just a hallucination.",
+                            "meaning": "n. 幻觉、幻象、错觉\n【小说语境】幻觉、幻象",
+                            "nuance": "第3章 p.40 · 重音落在倒数第二个音节 -ˈna-，前段有轻微次重音 ˌlu，奇幻/悬疑小说常用。",
+                            "collocations": "have hallucinations / visual hallucination / vivid hallucination",
+                            "dialogue": "A: Did you actually see a glowing sign in the woods?\nB: I'm hoping it wasn't a hallucination.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/həˌluː.səˈneɪ.ʃən/"
+                  },
+                  {
+                            "id": "pj_ch3_36",
+                            "expression": "goad",
+                            "syllables": "ˈgoad",
+                            "category": "单词",
+                            "sentence": "He kept goading me into racing him down the hill even though I knew it was dumb.",
+                            "meaning": "v. 刺激、激怒、挑衅、怂恿、驱赶；n. 刺激物、赶牛棒\n【小说语境】激将、故意逼人失控（原句用现在分词 goading）",
+                            "nuance": "第3章 p.41 · 带着“一边看热闹一边用话刺激你”的讨厌感，比 encouraging 贬义得多。",
+                            "collocations": "goad sb. into doing sth. / goad sb. on",
+                            "dialogue": "A: Why did you answer back?\nB: He spent ten minutes goading me in front of everyone.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ɡoʊd/"
+                  },
+                  {
+                            "id": "pj_ch3_37",
+                            "expression": "false",
+                            "syllables": "ˈfalse",
+                            "category": "单词",
+                            "sentence": "She gave the reporters a bright, false smile and slipped into the elevator.",
+                            "meaning": "adj. 错误的、不正确的；虚假的、伪造的；虚伪的、不忠诚的\n【小说语境】虚假的、虚伪的",
+                            "nuance": "第3章 p.41 · 形容表情、承诺、线索时常带“看似真其实假”的刻意感。",
+                            "collocations": "false alarm（虚惊一场）/ false hope / false smile / false start",
+                            "dialogue": "A: Wait, is the fire drill canceled?\nB: False alarm—someone just burned popcorn.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/fɔːls/"
+                  },
+                  {
+                            "id": "pj_ch3_38",
+                            "expression": "distant",
+                            "syllables": "ˈdis·tant",
+                            "category": "单词",
+                            "sentence": "Ever since the argument, he had been quiet and strangely distant at dinner.",
+                            "meaning": "adj. 遥远的、久远的；冷淡的、疏离的；心不在焉的；远亲的\n【小说语境】冷淡疏离的、心不在焉的",
+                            "nuance": "第3章 p.42 · 描写人际关系时极常用，指“人坐在你对面，心却像在十万八千里外”。",
+                            "collocations": "grow distant / feel distant / distant relative / distant thunder",
+                            "dialogue": "A: Everything okay between you two?\nB: Not sure—she's seemed really distant all week.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈdɪs.tənt/"
+                  },
+                  {
+                            "id": "pj_ch3_39",
+                            "expression": "torture",
+                            "syllables": "ˈtor·ture",
+                            "category": "单词",
+                            "sentence": "The guitar let out a tortured screech when he accidentally hit all the wrong strings.",
+                            "meaning": "v. 折磨、拷打、施酷刑；使痛苦煎熬；n. 折磨、酷刑、痛苦\n【小说语境】受尽折磨的、刺耳煎熬的（原句用过去分词 tortured）",
+                            "nuance": "第3章 p.42 · 小说常拟人化形容难听的噪音或极度纠结的神情，带夸张画面感。",
+                            "collocations": "tortured silence / tortured expression / tortured sound",
+                            "dialogue": "A: How's the violin practice going?\nB: Sounds like a tortured cat, honestly.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈtɔːr.tʃər/"
+                  },
+                  {
+                            "id": "pj_ch3_40",
+                            "expression": "mallets",
+                            "syllables": "ˈmal·lets",
+                            "category": "单词",
+                            "sentence": "She tapped the wooden xylophone gently with a pair of soft rubber mallets.",
+                            "meaning": "n. 木槌、敲击棒（单数 mallet，用于敲鼓/木琴/马球或钉木桩）\n【小说语境】木槌、敲击棒",
+                            "nuance": "第3章 p.42 · 比 hammer 更常指带圆头或软头的木槌/鼓槌，常在动作描写中出现。",
+                            "collocations": "wooden mallet / rubber mallet / drum mallets",
+                            "dialogue": "A: Hand me the mallet from the toolbox?\nB: The rubber one or the wooden one?",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈmæl.ɪts/"
+                  },
+                  {
+                            "id": "pj_ch3_41",
+                            "expression": "desperate",
+                            "syllables": "ˈdes·per·ate",
+                            "category": "单词",
+                            "sentence": "With the storm rolling in, they made a desperate dash for the subway entrance.",
+                            "meaning": "adj. 绝望的；拼命的、孤注一掷的；极度渴望的；危急的\n【小说语境】拼命的、急切到绝望的",
+                            "nuance": "第3章 p.42 · 美国口语也常形容“非常迫切需要”（desperate for coffee / sleep）。",
+                            "collocations": "desperate attempt / desperate for sth. / desperate times call for desperate measures",
+                            "dialogue": "A: You drank three espressos before noon?\nB: I was desperate to stay awake through that lecture.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈdes.pər.ət/"
+                  },
+                  {
+                            "id": "pj_ch3_42",
+                            "expression": "backdrop",
+                            "syllables": "ˈback·drop",
+                            "category": "单词",
+                            "sentence": "The glowing city skyline made a dramatic backdrop for the rooftop concert.",
+                            "meaning": "n. 背景幕布；（事件发生的）大背景、衬托环境\n【小说语境】背景、环境衬托",
+                            "nuance": "第3章 p.42 · 比 background 更有电影镜头感和舞台感。",
+                            "collocations": "against the backdrop of / serve as a backdrop / dramatic backdrop",
+                            "dialogue": "A: That park looks incredible in the fall.\nB: Yeah, the red leaves make a great backdrop for photos.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈbæk.drɑːp/"
+                  },
+                  {
+                            "id": "pj_ch3_43",
+                            "expression": "sternly",
+                            "syllables": "ˈstern·ly",
+                            "category": "单词",
+                            "sentence": "The librarian looked over her glasses and sternly asked them to lower their voices.",
+                            "meaning": "adv. 严厉地、严肃地、板着脸地（stern：严厉的；船尾）\n【小说语境】严厉地、严肃地",
+                            "nuance": "第3章 p.43 · 形容长辈、老师或角色表情绷紧、语气不容置疑地提醒或训话。",
+                            "collocations": "speak sternly / warn sternly / look sternly at sb.",
+                            "dialogue": "A: Did Mom let you stay up late?\nB: No way, she sternly told me to turn off the light.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈstɜːrn.li/"
+                  },
+                  {
+                            "id": "pj_ch3_44",
+                            "expression": "stammer",
+                            "syllables": "ˈstam·mer",
+                            "category": "单词",
+                            "sentence": "Caught completely off guard, he stammered an excuse nobody believed.",
+                            "meaning": "v. 口吃、结巴、支支吾吾地说；n. 口吃、结巴\n【小说语境】结结巴巴地说、支吾挤出一句话（原句用过去式 stammered）",
+                            "nuance": "第3章 p.43 · 比 stuttered 更常用于形容因紧张、心虚、吓到而一时说不利索。",
+                            "collocations": "stammer out an apology / stammer in surprise",
+                            "dialogue": "A: How did he react when you showed him the text?\nB: He just stammered and changed the subject.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈstæm.ər/"
+                  },
+                  {
+                            "id": "pj_ch3_45",
+                            "expression": "shaggy",
+                            "syllables": "ˈshag·gy",
+                            "category": "单词",
+                            "sentence": "A huge shaggy dog bounded onto the porch, shaking rainwater everywhere.",
+                            "meaning": "adj. 毛发蓬乱粗长的、浓密凌乱的；毛茸茸的\n【小说语境】毛发蓬乱粗长的、乱糟糟的",
+                            "nuance": "第3章 p.43 · 描写宠物毛发、少年没剪的头发或神话生物下半身兽毛非常传神。",
+                            "collocations": "shaggy dog / shaggy hair / shaggy coat",
+                            "dialogue": "A: Looks like you're overdue for a haircut.\nB: Yeah, it's getting pretty shaggy.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈʃæɡ.i/"
+                  },
+                  {
+                            "id": "pj_ch3_46",
+                            "expression": "hindquarters",
+                            "syllables": "ˈhind·ˌquar·ters",
+                            "category": "单词",
+                            "sentence": "The horse shifted its weight back onto its hindquarters before leaping the fence.",
+                            "meaning": "n.（四足动物的）后躯、后半身、臀部与后腿（hind 后部的 + quarter 部位）\n【小说语境】动物或半人羊的后躯、后腿",
+                            "nuance": "第3章 p.43 · 奇幻小说描写马、山羊、半人羊等动物躯干高频词，主重音在前、次重音在后。",
+                            "collocations": "powerful hindquarters / rear up on its hindquarters",
+                            "dialogue": "A: Look how low the cat crouched.\nB: Its hindquarters are coiled—it's about to pounce.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈhaɪndˌkwɔːr.tərz/"
+                  },
+                  {
+                            "id": "pj_ch3_47",
+                            "expression": "cloven hooves",
+                            "syllables": "ˈclo·ven ˈhooves",
+                            "category": "词组",
+                            "sentence": "The creature left pairs of sharp prints in the mud—unmistakably cloven hooves.",
+                            "meaning": "n. 分趾蹄、偶蹄（cloven 劈开的；hoof 蹄，复数 hooves）\n【小说语境】山羊/半人羊等分瓣的蹄子",
+                            "nuance": "第3章 p.43 · 希腊神话和奇幻文学标志性意象！注意单数是 hoof，复数是 hooves。",
+                            "collocations": "cloven hoof / cloven hooves / cloven-hoofed",
+                            "dialogue": "A: Wait, goats have split toes on their feet?\nB: Yep, they're called cloven hooves.",
+                            "book": "The Lightning Thief",
+                            "date": "2026-12-27",
+                            "status": "new",
+                            "intervalDays": 0,
+                            "reviewCount": 0,
+                            "streak": 0,
+                            "nextReviewAt": 0,
+                            "isSample": false,
+                            "phonetic": "/ˈkloʊ.vən huːvz/"
+                  }
+        ];
         return items.map((item, i) => ({
           ...item,
           phonetic: item.phonetic || BUILTIN_PHONETICS[item.id] || '',
@@ -4205,49 +4259,49 @@
         sample_7: '/jeə raɪt, bɪˈkɔːz ðæt ˈɔːl.weɪz wɜːrks aʊt soʊ wel/',
         sample_8: '/bles jʊr hɑːrt/',
         pj_ch3_01: '/kənˈfeʃ.ən/',
-        pj_ch3_02: '/dɪtʃt/',
+        pj_ch3_02: '/dɪtʃ/',
         pj_ch3_03: '/ˈbiː.laɪn/',
         pj_ch3_04: '/ˈrɑː.tən.ɪst/',
         pj_ch3_05: '/dɪˈploʊ.mə/',
         pj_ch3_06: '/ˈber.ɪst/',
         pj_ch3_07: '/dʒɜːrk/',
-        pj_ch3_08: '/riːkt/',
-        pj_ch3_09: '/blerd/',
-        pj_ch3_10: '/struːn/',
+        pj_ch3_08: '/riːk/',
+        pj_ch3_09: '/bler/',
+        pj_ch3_10: '/struː/',
         pj_ch3_11: '/ˈθrɪft stɔːr/',
         pj_ch3_12: '/skælp/',
         pj_ch3_13: '/ˈnɔː.ʃəs/',
         pj_ch3_14: '/ˈɡriː.si/',
-        pj_ch3_15: '/skaʊld/',
+        pj_ch3_15: '/skaʊl/',
         pj_ch3_16: '/ˈsnuː.ti/',
         pj_ch3_17: '/tʃɪl/',
         pj_ch3_18: '/ˈbluː.ber.i ˈsaʊ.ər strɪŋz/',
-        pj_ch3_19: '/ɪkˈspeld/',
-        pj_ch3_20: '/ˈsmʌð.ər.ɪŋ/',
+        pj_ch3_19: '/ɪkˈspel/',
+        pj_ch3_20: '/ˈsmʌð.ər/',
         pj_ch3_21: '/ˈkɑːn.ʃəns/',
-        pj_ch3_22: '/pɜːrst/',
+        pj_ch3_22: '/pɜːrs/',
         pj_ch3_23: '/ˈsɑːr.kæz.əm/',
-        pj_ch3_24: '/ˈrʌf.əld/',
+        pj_ch3_24: '/ˈrʌf.əl/',
         pj_ch3_25: '/ˈlʌm.bər/',
         pj_ch3_26: '/ˈwɔːr.dɪŋ ɔːf ˈiː.vəl/',
-        pj_ch3_27: '/wækt/',
+        pj_ch3_27: '/wæk/',
         pj_ch3_28: '/rɪˈbel.jəs/',
         pj_ch3_29: '/striːk/',
         pj_ch3_30: '/skwer/',
         pj_ch3_31: '/ɡʌts/',
         pj_ch3_32: '/trentʃ/',
-        pj_ch3_33: '/stɔːkt/',
+        pj_ch3_33: '/stɔːk/',
         pj_ch3_34: '/ˈtɑːd.lər/',
         pj_ch3_35: '/həˌluː.səˈneɪ.ʃən/',
-        pj_ch3_36: '/ˈɡoʊ.dɪŋ/',
+        pj_ch3_36: '/ɡoʊd/',
         pj_ch3_37: '/fɔːls/',
         pj_ch3_38: '/ˈdɪs.tənt/',
-        pj_ch3_39: '/ˈtɔːr.tʃərd/',
+        pj_ch3_39: '/ˈtɔːr.tʃər/',
         pj_ch3_40: '/ˈmæl.ɪts/',
         pj_ch3_41: '/ˈdes.pər.ət/',
         pj_ch3_42: '/ˈbæk.drɑːp/',
         pj_ch3_43: '/ˈstɜːrn.li/',
-        pj_ch3_44: '/ˈstæm.ərd/',
+        pj_ch3_44: '/ˈstæm.ər/',
         pj_ch3_45: '/ˈʃæɡ.i/',
         pj_ch3_46: '/ˈhaɪndˌkwɔːr.tərz/',
         pj_ch3_47: '/ˈkloʊ.vən huːvz/'
@@ -4262,6 +4316,137 @@
           }
           return item;
         });
+      }
+
+      // Lossless upgrade for existing cloud/local accounts:
+      // updates built-in Percy Jackson words to base verb forms + common Chinese meanings without touching SRS progress
+      function migrateBuiltinLemmaAndMeanings(list) {
+        if (!Array.isArray(list)) return { list: [], changed: false };
+        const pjMap = new Map(createPercyJacksonEntries().map(item => [item.id, item]));
+        let changed = false;
+        const nextList = list.map(item => {
+          if (!item || !pjMap.has(item.id)) return item;
+          const ref = pjMap.get(item.id);
+          const curMeaning = String(item.meaning || '');
+          const needsUpgrade = !curMeaning.includes('【小说语境】') ||
+            String(item.expression || '') !== ref.expression ||
+            String(item.phonetic || '') !== ref.phonetic;
+          if (!needsUpgrade) return item;
+          changed = true;
+          return {
+            ...item,
+            expression: ref.expression,
+            syllables: ref.syllables,
+            phonetic: ref.phonetic,
+            meaning: ref.meaning
+          };
+        });
+        return { list: nextList, changed };
+      }
+
+      // Smart English verb lemmatizer for future imports (irregular table + safe regular -ed/-ing rules)
+      const IRREGULAR_VERB_MAP = {
+        strewn: 'strew', went: 'go', gone: 'go', took: 'take', taken: 'take',
+        shook: 'shake', shaken: 'shake', swore: 'swear', sworn: 'swear',
+        tore: 'tear', torn: 'tear', flung: 'fling', clung: 'cling', stung: 'sting',
+        shrank: 'shrink', shrunk: 'shrink', crept: 'creep', wept: 'weep',
+        leapt: 'leap', swept: 'sweep', knelt: 'kneel', spun: 'spin', dug: 'dig',
+        struck: 'strike', sank: 'sink', sunk: 'sink', sprang: 'spring', sprung: 'spring',
+        fled: 'flee', slung: 'sling', wove: 'weave', woven: 'weave',
+        froze: 'freeze', frozen: 'freeze', bore: 'bear', borne: 'bear',
+        wore: 'wear', worn: 'wear', drew: 'draw', drawn: 'draw', slid: 'slide',
+        bled: 'bleed', bred: 'breed', fed: 'feed', sped: 'speed', bent: 'bend',
+        lent: 'lend', sent: 'send', spent: 'spend', dealt: 'deal', meant: 'mean',
+        kept: 'keep', slept: 'sleep', felt: 'feel', left: 'leave', lost: 'lose',
+        shot: 'shoot', caught: 'catch', taught: 'teach', brought: 'bring',
+        bought: 'buy', fought: 'fight', thought: 'think', sought: 'seek',
+        strode: 'stride', shone: 'shine', woke: 'wake', woken: 'wake',
+        stole: 'steal', stolen: 'steal', broke: 'break', broken: 'break',
+        chose: 'choose', chosen: 'choose', spoke: 'speak', spoken: 'speak',
+        drove: 'drive', driven: 'drive', rode: 'ride', ridden: 'ride',
+        rose: 'rise', risen: 'rise', wrote: 'write', written: 'write',
+        hid: 'hide', hidden: 'hide', bit: 'bite', bitten: 'bite',
+        fell: 'fall', fallen: 'fall', blew: 'blow', blown: 'blow',
+        grew: 'grow', grown: 'grow', knew: 'know', known: 'know',
+        threw: 'throw', thrown: 'throw', flew: 'fly', flown: 'fly',
+        swam: 'swim', swum: 'swim', began: 'begin', begun: 'begin',
+        rang: 'ring', rung: 'ring', sang: 'sing', sung: 'sing',
+        drank: 'drink', drunk: 'drink', ran: 'run', came: 'come',
+        became: 'become', gave: 'give', given: 'give', forgave: 'forgive',
+        forgiven: 'forgive', forbade: 'forbid', forbidden: 'forbid',
+        ate: 'eat', eaten: 'eat', saw: 'see', seen: 'see',
+        laid: 'lay', paid: 'pay', said: 'say', held: 'hold',
+        told: 'tell', sold: 'sell', stood: 'stand', understood: 'understand',
+        found: 'find', bound: 'bind', ground: 'grind', hung: 'hang',
+        stuck: 'stick', swung: 'swing', wrung: 'wring', won: 'win',
+        lit: 'light', trod: 'tread', trodden: 'tread', proven: 'prove',
+        sown: 'sow', mown: 'mow', swollen: 'swell', shaven: 'shave',
+        ditched: 'ditch', reeked: 'reek', blared: 'blare', scowled: 'scowl',
+        expelled: 'expel', smothering: 'smother', pursed: 'purse', ruffled: 'ruffle',
+        whacked: 'whack', stalked: 'stalk', goading: 'goad', tortured: 'torture',
+        stammered: 'stammer'
+      };
+
+      const LEMMA_KEEP_SET = new Set([
+        'red', 'bed', 'sled', 'shed', 'wed', 'shred', 'wicked', 'naked', 'rugged', 'ragged',
+        'jagged', 'crooked', 'sacred', 'beloved', 'wretched', 'hundred', 'kindred', 'hatred',
+        'tired', 'bored', 'excited', 'scared', 'worried', 'surprised', 'interested', 'confused',
+        'embarrassed', 'disappointed', 'frustrated', 'exhausted', 'amazed', 'annoyed', 'delighted',
+        'pleased', 'satisfied', 'relieved', 'ashamed', 'crowded', 'complicated', 'sophisticated',
+        'dedicated', 'experienced', 'talented', 'gifted', 'skilled', 'educated', 'married',
+        'divorced', 'retired', 'disabled', 'aged', 'blessed', 'learned', 'cursed', 'doomed',
+        'morning', 'evening', 'ceiling', 'building', 'feeling', 'meaning', 'meeting', 'wedding',
+        'painting', 'drawing', 'writing', 'reading', 'warning', 'blessing', 'clothing', 'nothing',
+        'something', 'everything', 'anything', 'darling', 'sibling', 'offspring', 'lightning',
+        'king', 'ring', 'sing', 'wing', 'thing', 'bring', 'spring', 'string', 'swing', 'sting',
+        'cling', 'fling', 'sling', 'wring', 'boring', 'interesting', 'exciting', 'amazing',
+        'surprising', 'confusing', 'annoying', 'disappointing', 'frustrating', 'exhausting',
+        'terrifying', 'horrifying', 'fascinating', 'charming', 'stunning', 'willing', 'outstanding',
+        'overwhelming', 'underlying', 'outgoing', 'easygoing', 'cunning', 'daring', 'glaring',
+        'pressing', 'missing', 'passing', 'lasting', 'remaining', 'surrounding', 'upcoming', 'ongoing'
+      ]);
+
+      function lemmatizeVerb(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!/^[A-Za-z]+$/.test(trimmed)) return trimmed;
+        const lower = trimmed.toLowerCase();
+        if (LEMMA_KEEP_SET.has(lower)) return trimmed;
+        if (IRREGULAR_VERB_MAP[lower]) return IRREGULAR_VERB_MAP[lower];
+
+        // Regular -ied -> -y (e.g. hurried -> hurry, studied -> study)
+        if (/^[a-z]{2,}ied$/.test(lower)) return lower.slice(0, -3) + 'y';
+        // Regular -ying -> -ie (e.g. lying -> lie)
+        if (/^(dy|ly|ty|vy)ing$/.test(lower)) return lower.slice(0, -4) + 'ie';
+
+        // Regular -ed
+        if (lower.length >= 5 && lower.endsWith('ed')) {
+          const stem = lower.slice(0, -2);
+          // Doubled final consonant: expelled -> expel, stopped -> stop, grabbed -> grab
+          if (/([bcdfgklmnprstvz])\1$/.test(stem) && !/(ll|ss|zz|ff)$/.test(stem.slice(0, -1) + stem.slice(-1))) {
+            return stem.slice(0, -1);
+          }
+          if (/([bcdfgmnprtvz])\1$/.test(stem)) return stem.slice(0, -1);
+          // Silent-e restoration: blared -> blare, pursed -> purse, ruffled -> ruffle, tortured -> torture, smiled -> smile
+          if (/(le|rs|rc|rg|rv|rz|bl|cl|dl|fl|gl|kl|pl|tl|zl|ur|ar|ir|or|ac|ic|oc|uc|ag|ig|og|ug|ak|ik|ok|uk|am|im|om|um|an|in|on|un|ap|ip|op|up|at|it|ot|ut|av|iv|ov|uv|az|iz|oz|uz)$/.test(stem) &&
+              !/[aeiou]{2}[bcdfghjklmnpqrstvwxyz]$/.test(stem) &&
+              !/(ed|er|en|el|al|il|ol|ul|ar|or|ch|sh|ck|ng|nk|nt|nd|mp|ft|lt|pt|st|xt|lk|rk|sk|rm|rn|rt|rd|rl|lp|rp|sp)$/.test(stem)) {
+            return stem + 'e';
+          }
+          if (/(bl|cl|dl|fl|gl|kl|pl|tl|zl|ur|rs)$/.test(stem)) return stem + 'e';
+          return stem;
+        }
+
+        // Regular -ing
+        if (lower.length >= 6 && lower.endsWith('ing')) {
+          const stem = lower.slice(0, -3);
+          if (/([bcdfgklmnprtvz])\1$/.test(stem)) return stem.slice(0, -1);
+          if (/(bl|cl|dl|fl|gl|kl|pl|tl|zl|ur|rs|ak|ik|ok|uk|av|iv|ov|az|iz|oz)$/.test(stem) && !/[aeiou]{2}[bcdfghjklmnpqrstvwxyz]$/.test(stem)) {
+            return stem + 'e';
+          }
+          return stem;
+        }
+
+        return trimmed;
       }
 
       let activeUserUid = null;
@@ -4532,8 +4717,34 @@
           );
         }
 
-        // Try base-word matching for simple inflections (e.g., beat -> beating)
+        // Single-word inflection matching (e.g., ditch -> ditched, expel -> expelled, strew -> strewn, purse -> pursed)
         const words = expr.split(/\s+/).filter(Boolean);
+        if (words.length === 1 && /^[A-Za-z]+$/.test(words[0]) && words[0].length >= 3) {
+          const w = words[0];
+          const forms = [w];
+          if (/e$/i.test(w)) {
+            const noE = w.slice(0, -1);
+            forms.push(noE + 'ed', noE + 'ing', w + 'd', w + 's');
+          } else if (/y$/i.test(w) && !/[aeiou]y$/i.test(w)) {
+            const noY = w.slice(0, -1);
+            forms.push(noY + 'ied', noY + 'ies', w + 'ing');
+          } else {
+            const last = w.slice(-1);
+            forms.push(w + 'ed', w + 'ing', w + 'es', w + 's', w + 'n', w + 'en', w + last + 'ed', w + last + 'ing');
+          }
+          // Also check irregular forms that lemmatize back to this base verb
+          const lowerW = w.toLowerCase();
+          for (const [inflected, base] of Object.entries(IRREGULAR_VERB_MAP)) {
+            if (base === lowerW) forms.push(inflected);
+          }
+          const uniqForms = Array.from(new Set(forms)).sort((a, b) => b.length - a.length);
+          const wordRe = new RegExp(`(\\b(?:${uniqForms.map(escapeRegExp).join('|')})\\b)`, 'ig');
+          if (wordRe.test(safeSentence)) {
+            return safeSentence.replace(wordRe, '<mark class="quote-highlight">$1</mark>');
+          }
+        }
+
+        // Try base-word matching for multi-word phrase inflections (e.g., beat -> beating)
         if (words.length >= 2 && words.length <= 5) {
           const first = escapeRegExp(words[0].replace(/(e|s|ed|ing)$/i, ''));
           if (first.length >= 3) {
@@ -6234,7 +6445,30 @@
           }
         }
 
+        const inExprEl = document.getElementById('in-expr');
+        const inLemmaHintBtn = document.getElementById('btn-in-lemma-hint');
+        if (inExprEl && inLemmaHintBtn) {
+          inExprEl.addEventListener('input', () => {
+            const raw = inExprEl.value.trim();
+            const lemma = lemmatizeVerb(raw);
+            if (raw && lemma.toLowerCase() !== raw.toLowerCase()) {
+              inLemmaHintBtn.dataset.lemma = lemma;
+              inLemmaHintBtn.textContent = `检测到动词变体，点击还原原形：${lemma}`;
+              inLemmaHintBtn.style.display = 'inline-block';
+            } else {
+              inLemmaHintBtn.style.display = 'none';
+            }
+          });
+          inLemmaHintBtn.addEventListener('click', () => {
+            if (inLemmaHintBtn.dataset.lemma) {
+              inExprEl.value = inLemmaHintBtn.dataset.lemma;
+              inLemmaHintBtn.style.display = 'none';
+            }
+          });
+        }
+
         document.getElementById('btn-reset-single-form').addEventListener('click', () => {
+          if (inLemmaHintBtn) inLemmaHintBtn.style.display = 'none';
           setTimeout(() => updateSyllablePreview('in-syllables', 'in-syllables-preview'), 0);
         });
 
@@ -6318,19 +6552,32 @@
           }
 
           const skipDup = document.getElementById('bulk-skip-dup').checked;
+          const autoLemma = document.getElementById('bulk-auto-lemma')?.checked !== false;
+          let lemmatizedCount = 0;
+          const processedEntries = res.entries.map(item => {
+            if (!autoLemma) return item;
+            const origExpr = item.expression.trim();
+            const baseExpr = lemmatizeVerb(origExpr);
+            if (baseExpr.toLowerCase() !== origExpr.toLowerCase()) {
+              lemmatizedCount += 1;
+              return { ...item, expression: baseExpr, _origExpr: origExpr };
+            }
+            return item;
+          });
           const existingSet = new Set(state.entries.map(e => e.expression.trim().toLowerCase()));
           const finalEntries = skipDup
-            ? res.entries.filter(e => !existingSet.has(e.expression.trim().toLowerCase()))
-            : res.entries;
-          const skipped = res.entries.length - finalEntries.length;
+            ? processedEntries.filter(e => !existingSet.has(e.expression.trim().toLowerCase()))
+            : processedEntries;
+          const skipped = processedEntries.length - finalEntries.length;
 
-          state.bulkParsed = finalEntries;
+          state.bulkParsed = finalEntries.map(({ _origExpr, ...clean }) => clean);
           box.className = 'import-preview';
           box.innerHTML =
             `解析成功：共识别 <strong>${res.entries.length}</strong> 条` +
+            (lemmatizedCount > 0 ? `，自动还原动词原形 <strong>${lemmatizedCount}</strong> 条` : '') +
             (skipped > 0 ? `，自动跳过 <strong>${skipped}</strong> 条重复表达` : '') +
             `，待导入 <strong>${finalEntries.length}</strong> 条：` +
-            `<div style="margin-top:6px; font-size:12.5px;">${finalEntries.slice(0, 6).map(e => `• <strong>${escapeHtml(e.expression)}</strong>（${escapeHtml(e.category)}）：${escapeHtml(e.meaning)}`).join('<br>')}` +
+            `<div style="margin-top:6px; font-size:12.5px;">${finalEntries.slice(0, 6).map(e => `• <strong>${escapeHtml(e.expression)}</strong>${e._origExpr ? ` <span style="color:var(--ink-muted);">(原: ${escapeHtml(e._origExpr)})</span>` : ''}（${escapeHtml(e.category)}）：${escapeHtml(e.meaning)}`).join('<br>')}` +
             `${finalEntries.length > 6 ? `<br>… 其余 ${finalEntries.length - 6} 条` : ''}</div>`;
           confirmBtn.disabled = finalEntries.length === 0;
         });
@@ -6762,19 +7009,26 @@
             activeUserUid = user.uid;
             updateAccountUI(user);
 
+            let upgradedBuiltinMeta = false;
             suppressCloudWrite = true;
             try {
-              if (offlineFallback || !Array.isArray(entries)) {
-                state.entries = applyBuiltinPhonetics(loadEntries(user.uid));
-              } else {
-                state.entries = applyBuiltinPhonetics(entries);
-                try { localStorage.setItem(getUserStorageKey(user.uid), JSON.stringify(state.entries)); } catch (e) {}
-              }
+              const rawLoaded = (offlineFallback || !Array.isArray(entries))
+                ? loadEntries(user.uid)
+                : entries;
+              const withPhonetics = applyBuiltinPhonetics(rawLoaded);
+              const mig = migrateBuiltinLemmaAndMeanings(withPhonetics);
+              state.entries = mig.list;
+              upgradedBuiltinMeta = mig.changed;
+              try { localStorage.setItem(getUserStorageKey(user.uid), JSON.stringify(state.entries)); } catch (e) {}
               const effectiveSession = session || loadSession(user.uid);
               applySessionToUI(effectiveSession, false);
               lastSavedAt = (effectiveSession && (effectiveSession.updatedAt || effectiveSession.savedAt)) || Date.now();
             } finally {
               suppressCloudWrite = false;
+            }
+
+            if (upgradedBuiltinMeta && !offlineFallback) {
+              saveEntries();
             }
 
             document.body.classList.remove('auth-locked');
@@ -6785,6 +7039,8 @@
 
             if (migrated) {
               showToast('✓ 已将本地词库与复习进度无损迁移到你的云端账号');
+            } else if (upgradedBuiltinMeta) {
+              showToast('✓ 已将动词还原为原形并补充常用中文释义（保留全部复习进度）');
             }
           },
 

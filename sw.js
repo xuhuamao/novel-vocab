@@ -1,5 +1,5 @@
-const CACHE_NAME = 'novel-vocab-pwa-v8';
-const AUDIO_CACHE = 'novel-vocab-audio-v1';
+const CACHE_NAME = 'novel-vocab-pwa-v9';
+const AUDIO_CACHE = 'novel-vocab-audio-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
