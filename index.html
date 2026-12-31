@@ -4307,6 +4307,29 @@
         pj_ch3_47: '/ˈkloʊ.vən huːvz/'
       };
 
+      let extraVocabPackCache = null;
+      let extraVocabPackPromise = null;
+
+      function loadExtraVocabPack() {
+        if (extraVocabPackCache) return Promise.resolve(extraVocabPackCache);
+        if (extraVocabPackPromise) return extraVocabPackPromise;
+        extraVocabPackPromise = fetch('./data/lightning-thief-pack.json')
+          .then(r => (r.ok ? r.json() : []))
+          .then(arr => {
+            extraVocabPackCache = Array.isArray(arr) ? arr : [];
+            return extraVocabPackCache;
+          })
+          .catch(() => []);
+        return extraVocabPackPromise;
+      }
+
+      // Start prefetching the extended CSV pack early
+      loadExtraVocabPack();
+
+      function hasBundledAudio(entryId) {
+        return Boolean(entryId && (LOCAL_AUDIO_IDS.has(entryId) || /^pj_csv_\d{3}$/.test(entryId)));
+      }
+
       function applyBuiltinPhonetics(list) {
         if (!Array.isArray(list)) return [];
         return list.map(item => {
@@ -4705,7 +4728,7 @@
 
       function highlightSentence(sentence, expression) {
         const safeSentence = escapeHtml(sentence);
-        const expr = (expression || '').trim();
+        const expr = (expression || '').trim().replace(/\s*\([^)]*\)/g, '').replace(/\.\.\.$/, '').trim();
         if (!expr || expr.length < 2) return safeSentence;
 
         // Direct match first
@@ -4954,7 +4977,7 @@
 
       function prefetchDictionaryAudio(entry) {
         if (!entry || navigator.onLine === false) return;
-        const needsAudio = !LOCAL_AUDIO_IDS.has(entry.id);
+        const needsAudio = !hasBundledAudio(entry.id);
         const needsPhonetic = !getEntryPhonetic(entry);
         if (!needsAudio && !needsPhonetic) return;
         const clean = String(entry.expression || '').trim().replace(/^[“"'‘]+|[”"'’.,!?]+$/g, '').toLowerCase();
@@ -5197,7 +5220,7 @@
         }, maxDurationMs);
 
         // 1. Built-in static MP3 hosted on GitHub Pages (supports HTTP 206 Range on iOS Safari + offline SW cache!)
-        if (entryId && LOCAL_AUDIO_IDS.has(entryId) && accent === 'us') {
+        if (hasBundledAudio(entryId) && accent === 'us') {
           playMp3Url(`./audio/us/${entryId}.mp3`, cleanText, accent, reqId, true);
           return;
         }
@@ -7041,6 +7064,38 @@
               showToast('✓ 已将本地词库与复习进度无损迁移到你的云端账号');
             } else if (upgradedBuiltinMeta) {
               showToast('✓ 已将动词还原为原形并补充常用中文释义（保留全部复习进度）');
+            }
+
+            // Merge extended Lightning Thief CSV pack once per account (never resurrects manually deleted items)
+            const packFlagKey = `novel_vocab_pack_lt_v1_${user.uid}`;
+            const alreadyHasCsvPack = state.entries.some(e => /^pj_csv_/.test(e.id)) ||
+              (() => { try { return localStorage.getItem(packFlagKey) === '1'; } catch (e) { return false; } })();
+
+            if (!alreadyHasCsvPack) {
+              loadExtraVocabPack().then(packItems => {
+                if (!activeUserUid || activeUserUid !== user.uid || !Array.isArray(packItems) || !packItems.length) return;
+                const existingIds = new Set(state.entries.map(e => e.id));
+                const existingExprs = new Set(state.entries.map(e => String(e.expression || '').trim().toLowerCase()));
+                const nowTs = Date.now();
+                const toAdd = [];
+                packItems.forEach((raw, idx) => {
+                  if (!raw || !raw.id || !raw.expression) return;
+                  if (existingIds.has(raw.id) || existingExprs.has(raw.expression.trim().toLowerCase())) return;
+                  toAdd.push({
+                    ...raw,
+                    nextReviewAt: nowTs - (packItems.length - idx) * 10
+                  });
+                });
+                try { localStorage.setItem(packFlagKey, '1'); } catch (e) {}
+                if (toAdd.length > 0) {
+                  state.entries = [...state.entries, ...toAdd];
+                  saveEntries();
+                  syncMetadataUI();
+                  rebuildReviewQueue(true, { keepActiveBatch: true });
+                  renderList();
+                  showToast(`✓ 已为你新增 ${toAdd.length} 条《神火之盗》扩展词条并同步云端`);
+                }
+              });
             }
           },
 

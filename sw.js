@@ -1,9 +1,10 @@
-const CACHE_NAME = 'novel-vocab-pwa-v9';
+const CACHE_NAME = 'novel-vocab-pwa-v10';
 const AUDIO_CACHE = 'novel-vocab-audio-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './firebase-sync.js',
+  './data/lightning-thief-pack.json',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
